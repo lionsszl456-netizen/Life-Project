@@ -10,6 +10,7 @@
   var OK = /^https?:$/.test(location.protocol), WHY = 'Abra o app pelo endereço https (GitHub Pages). No arquivo aberto direto do celular (content://) o navegador não guarda a senha de forma confiável e não libera a biometria.', CID = '572503301450-6ucm2a2ho0gipcundl8kirs2723u2cc3.apps.googleusercontent.com', ITER = 600000, E = new TextEncoder(), D = new TextDecoder(), S = crypto.subtle, LS = window.localStorage;
   var EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>', EYE_OFF = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.7 10.7 0 0 1 12 4c7 0 11 7 11 7a19.9 19.9 0 0 1-3.17 4.19M14.12 14.12A3 3 0 1 1 9.88 9.88"/><path d="M1 1l22 22"/></svg>';
   var BTN = 'width:100%;padding:.7rem;margin:.35rem 0;border-radius:8px;border:1px solid #2c3a4a;background:#16202b;color:#e8eef5;font-size:.95rem;cursor:pointer';
+  var LOCK_BG = 'radial-gradient(130% 85% at 50% 14%,#1b1810 0%,#0c0d11 46%,#050608 100%)';   // fundo da tela de bloqueio (e da cobertura que vem antes dela)
   var INP = 'width:100%;box-sizing:border-box;padding:.7rem;margin:.35rem 0;border-radius:8px;border:1px solid #2c3a4a;background:#0f1720;color:#e8eef5;font-size:1rem';
   var u8 = function(x) { return x instanceof Uint8Array ? x : new Uint8Array(x); };
   function b64(x) { x = u8(x); var s = '', i = 0; for (; i < x.length; i += 8192) s += String.fromCharCode.apply(null, x.subarray(i, i + 8192)); return btoa(s); }
@@ -63,8 +64,8 @@
   }
   function cover() {
     var el = document.createElement('div'); el.id = 'lpx-cover';
-    el.style.cssText = 'position:fixed;inset:0;background:#0b0f14;color:#e8eef5;display:flex;align-items:center;justify-content:center;font-size:2.3rem;z-index:99999';
-    el.textContent = '🔐'; document.documentElement.appendChild(el);
+    el.style.cssText = 'position:fixed;inset:0;background:' + LOCK_BG + ';z-index:99999';
+    document.documentElement.appendChild(el);
   }
 
   async function seal(o) {
@@ -165,9 +166,10 @@
   function lockUI() {
     var d = document, v = d.createElement('meta'); v.name = 'viewport'; v.content = 'width=device-width,initial-scale=1'; d.head.appendChild(v);
     var el = d.createElement('div');
-    el.style.cssText = 'position:fixed;inset:0;background:#0b0f14;color:#e8eef5;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:1.2rem;z-index:99999;overflow:auto';
-    var lk = 'display:block;margin:.7rem;color:#8fb3d9;font-size:.85rem;cursor:pointer';
-    el.innerHTML = '<div style="width:100%;max-width:340px;text-align:center"><div style="font-size:2.3rem">🔐</div><h2 style="margin:.3rem 0 1rem;font-weight:600">Life Project</h2>' +
+    el.id = 'lpx-lock';
+    el.style.cssText = 'position:fixed;inset:0;background:' + LOCK_BG + ';color:#e8eef5;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:1.2rem;z-index:99999;overflow:auto';
+    var lk = 'display:block;margin:.7rem;color:#bfae88;font-size:.85rem;cursor:pointer';
+    el.innerHTML = '<style>#lpx-lock::before{content:"";position:fixed;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2764%27%20height%3D%2764%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cpath%20d%3D%27M32%200%2064%2032%2032%2064%200%2032Z%27%20fill%3D%27none%27%20stroke%3D%27%23d4b06a%27%20stroke-opacity%3D%27.10%27%2F%3E%3Cpath%20d%3D%27M32%2015%2049%2032%2032%2049%2015%2032Z%27%20fill%3D%27none%27%20stroke%3D%27%23d4b06a%27%20stroke-opacity%3D%27.06%27%2F%3E%3C%2Fsvg%3E") center top/64px 64px;-webkit-mask-image:radial-gradient(75% 60% at 50% 24%,#000 0%,transparent 100%);mask-image:radial-gradient(75% 60% at 50% 24%,#000 0%,transparent 100%)}#lpx-lock::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(90% 60% at 50% 112%,rgba(0,0,0,.7),transparent 70%)}.lx-wrap{position:relative;z-index:1;width:100%;max-width:340px;text-align:center;animation:lxIn .6s ease both}@keyframes lxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.lx-wrap{animation:none}}.lx-mark{position:relative;width:104px;height:104px;margin:0 auto 1.7rem}.lx-mark::before{content:"";position:absolute;inset:-16px;border:1px solid rgba(214,181,121,.16);border-radius:30px;transform:rotate(45deg)}#lx-logo{position:relative;display:block;width:100%;height:100%;object-fit:cover;border-radius:26px;border:1px solid rgba(214,181,121,.4);box-shadow:0 0 0 5px rgba(214,181,121,.05),0 20px 48px rgba(0,0,0,.65),0 0 64px rgba(214,181,121,.16);opacity:0;transition:opacity .5s}.lx-title{margin:0 0 1.6rem;font:500 1.7rem/1.1 \'Playfair Display\',Georgia,serif;letter-spacing:.02em;color:#ecd9b8}#lpx-lock input{background:rgba(255,255,255,.035)!important;border:1px solid rgba(214,181,121,.22)!important;border-radius:12px!important;color:#f3eee3!important;padding-top:.8rem!important;padding-bottom:.8rem!important;padding-left:.95rem!important;transition:border-color .2s,box-shadow .2s}#lpx-lock input:focus{outline:none;border-color:rgba(214,181,121,.7)!important;box-shadow:0 0 0 3px rgba(214,181,121,.12)}#lpx-lock input::placeholder{color:#7d766a}#lpx-lock button{border-radius:12px!important}#lx-in,#lx-rc{background:linear-gradient(135deg,#e6cb94,#b8924a)!important;color:#1a1408!important;border:0!important;font-weight:600}#lx-bio{background:transparent!important;border:1px solid rgba(214,181,121,.3)!important;color:#e6cda9!important}#lpx-lock a{transition:color .2s}#lpx-lock a:hover{color:#ecd9b8}#lx-rs{color:#7a7467!important}#lx-eye{color:#b9ab8c!important}</style><div class="lx-wrap"><div class="lx-mark"><img id="lx-logo" alt="Life Project"></div><h2 class="lx-title">Life Project</h2>' +
       '<div id="lx-a"><div style="position:relative;margin:.35rem 0"><input id="lx-pw" type="password" placeholder="Senha" autocomplete="current-password" style="' + INP + ';margin:0;padding-right:3rem"><button id="lx-eye" type="button" aria-label="Mostrar senha" style="position:absolute;right:.3rem;top:50%;transform:translateY(-50%);background:none;border:0;color:#9fb0c3;padding:.45rem;cursor:pointer;line-height:0">' + EYE + '</button></div><button id="lx-in" style="' + BTN + ';background:#1f6f5c">Entrar</button>' +
       (meta.bio ? '<button id="lx-bio" style="' + BTN + '">👆 Usar biometria</button>' : '') + '<a id="lx-fg" style="' + lk + '">Esqueci a senha</a></div>' +
       '<div id="lx-r" style="display:none"><p style="font-size:.85rem;color:#9fb0c3">Entre com a conta Google cadastrada' + (meta.rec ? ' (' + esc(meta.rec.email) + ')' : '') + ' e crie uma nova senha.</p>' +
@@ -175,6 +177,13 @@
       '<button id="lx-rc" style="' + BTN + ';background:#1f6f5c">Entrar com Google e redefinir</button><a id="lx-bk" style="' + lk + '">Voltar</a></div>' +
       '<div id="lx-m" style="color:#ff8a8a;font-size:.85rem;min-height:1.3rem"></div><a id="lx-rs" style="color:#6b7c8f;font-size:.75rem;cursor:pointer">Apagar tudo e começar do zero</a></div>';
     d.documentElement.appendChild(el);
+    // Logo no lugar do cadeado. LP_LOGO é definida mais abaixo na página; se ainda não existir, espera ela aparecer.
+    (function() {
+      var im = el.querySelector('#lx-logo'); if (!im) return; var n = 0;
+      function put(src) { im.onload = function() { im.style.opacity = 1; }; im.src = src; }
+      function tenta() { if (window.LP_LOGO) { put(window.LP_LOGO); return true; } return false; }
+      if (!tenta()) { var iv = setInterval(function() { if (tenta()) clearInterval(iv); else if (++n > 80) { clearInterval(iv); var ic = d.querySelector('link[rel=icon]'); if (ic) put(ic.href); } }, 50); }
+    })();
     var $ = function(i) { return el.querySelector('#' + i); }, msg = function(t) { $('lx-m').textContent = t || ''; };
     var run = async function(f, slow) { try { msg(''); await f(); } catch (e) { msg(e.message || 'Erro'); if (slow) await new Promise(function(r) { setTimeout(r, 1200); }); } };
     $('lx-in').onclick = function() { run(function() { msg('Verificando…'); return unlockPw($('lx-pw').value).catch(function() { throw new Error('Senha incorreta'); }); }, 1); };
@@ -730,6 +739,7 @@ body{
   border-radius: 1px;
 }
 
+@media (max-width: 480px){ .freedom-marker-label{ font-size: 0.56rem; letter-spacing: 0.02em; } }
 .freedom-marker-label{
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.62rem;
@@ -1715,6 +1725,12 @@ tbody tr.data-row.has-goal-hit:hover{ background: rgba(240,180,41,0.05); }
 tbody tr.data-row.milestone{ background: var(--purple-dim); border-left: 2px solid var(--purple); }
 tbody tr.data-row.milestone:hover{ background: rgba(139,92,246,0.15); }
 tbody tr.data-row.has-event{ border-left: 2px solid var(--orange); }
+/* Mês atual (hoje) na Tabela de Projeção */
+tbody tr.data-row.mes-atual{ background: rgba(134,239,172,0.38); box-shadow: inset 4px 0 0 #4ade80; }
+tbody tr.data-row.mes-atual:hover{ background: rgba(134,239,172,0.46); }
+tbody tr.data-row.mes-atual.completed{ opacity: 0.75; }
+/* Texto "ano · Mês n/Ano n" abaixo da sigla do mês: preto enquanto este for o mês atual (a classe só existe na linha do mês corrente) */
+tbody tr.data-row.mes-atual .month-label.mes-atual-label{ color: #000 !important; font-weight: 600; }
 tbody tr.data-row.completed{ opacity: 0.45; }
 tbody tr.data-row.completed td:not(.check-cell){ text-decoration: line-through; color: var(--text3) !important; }
 
@@ -4042,6 +4058,9 @@ body:has(#tab-tabela.active){
   padding: 1.1rem 1.25rem 1.25rem;
 }
 .hdr-page-card{
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
   background: var(--surface);
   border: 1px solid var(--border2);
   border-top: 2px solid var(--teal);
@@ -5103,8 +5122,8 @@ lpAplicarLogo();
     <button class="icon-rail-btn" id="rail-tabela" data-tab="tab-tabela" data-label="Tabelas" onclick="showTab('tab-tabela');closeIconRail()" title="Tabelas"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></button>
     <button class="icon-rail-btn" id="rail-agenda" data-tab="tab-agenda" data-label="Agenda Mensal" onclick="showTab('tab-agenda');closeIconRail()" title="Agenda Mensal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>
     <div class="icon-rail-divider"></div>
-    <button class="icon-rail-btn" id="rail-config" data-tab="tab-config" data-label="Configurações" onclick="showTab('tab-config');closeIconRail()" title="Configurações"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button class="icon-rail-btn" id="rail-history" data-tab="tab-backups" data-label="Backups" onclick="showTab('tab-backups');closeIconRail()" title="Backups & Ações"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+    <button class="icon-rail-btn" id="rail-config" data-tab="tab-config" data-label="Marcadores" onclick="showTab('tab-config');closeIconRail()" title="Marcadores"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+    <button class="icon-rail-btn" id="rail-history" data-tab="tab-backups" data-label="Backups" onclick="showTab('tab-backups');closeIconRail()" title="Backups & Ações"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="icon-rail-btn" id="rail-ajuda" data-tab="tab-ajuda" data-label="Ajuda" onclick="showTab('tab-ajuda');closeIconRail()" title="Ajuda"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
   </div>
 </nav>
@@ -5119,7 +5138,7 @@ lpAplicarLogo();
   <button class="main-tab" onclick="showTab('tab-ativos');closeSidebar()">◈ Classes de <span>Ativos</span></button>
   <button class="main-tab" onclick="showTab('tab-tabela');closeSidebar()">≡ Tabelas</button>
   <button class="main-tab" onclick="showTab('tab-agenda');closeSidebar()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Agenda Mensal</button>
-  <button class="main-tab" onclick="showTab('tab-config');closeSidebar()">⚙ Configurações</button>
+  <button class="main-tab" onclick="showTab('tab-config');closeSidebar()">⚙ Marcadores</button>
   <button class="main-tab" onclick="showTab('tab-ajuda');closeSidebar()">? Ajuda</button>
 </div>
 
@@ -5632,7 +5651,7 @@ lpAplicarLogo();
 <div class="tab-panel" id="tab-config">
   
   <div class="tab-section-bar">
-    <span class="tab-section-title">📍 <span>Marcadores</span></span>
+    <span class="tab-section-title">📍 <span>Configurações</span></span>
   </div>
   
   <div class="sub-tabs">
@@ -6999,7 +7018,7 @@ function showTab(id) {
   if (typeof lpRenderHdrPages === 'function') lpRenderHdrPages();
   if (id === 'tab-dash') renderDashboards();
   if (id === 'tab-agenda' && typeof window.renderAgenda === 'function') window.renderAgenda();
-  if (id === 'tab-tabela') renderTable();
+  if (id === 'tab-tabela') { window._tblIrHoje = true; renderTable(); }
   if (id === 'tab-ativos') { renderAssetBreakdown(); renderAllocVisual(); renderTaxReference(); if (typeof window._invInit === 'function') window._invInit(); }
   if (id === 'tab-config') {
     showSubTab('sub-geral');
@@ -8515,6 +8534,7 @@ function setTableView(v) {
   tableView = v;
   document.getElementById('btn-mensal').classList.toggle('active', v==='mensal');
   document.getElementById('btn-anual').classList.toggle('active', v==='anual');
+  window._tblIrHoje = true;
   renderTable();
   saveState();
 }
@@ -8551,6 +8571,12 @@ function renderTable() {
     ? calcData.filter(r => r.monthOfYear === 12 || r.month === calcData.length)
     : calcData;
 
+  // Mês atual (hoje): linha destacada em verde-claro e, ao abrir a tabela, a primeira linha visível.
+  // Na visão anual vale o ano da projeção que contém o mês atual.
+  const _hoje = new Date(), _hY = _hoje.getFullYear(), _hM = _hoje.getMonth() + 1;
+  const _curRow = calcData.find(r => r.absYear === _hY && r.absMonth === _hM) || null;
+  const _isAtual = r => !!_curRow && (tableView === 'mensal' ? r === _curRow : r.yearNum === _curRow.yearNum);
+
   // pré-computa quais índices de rows começam um novo ano (para cabeçalhos de ano)
   const yearStartSet = new Set();
   let lastYearPre = -1;
@@ -8559,8 +8585,11 @@ function renderTable() {
   });
 
   // ── contexto de virtualização ────────────────────────────────────────────────
-  const ROW_H   = tableView === 'mensal' ? 38 : 36; // px estimado por linha de dados
-  const HDR_H   = tableView === 'mensal' ? 52 : 0;  // px do cabeçalho de ano (modo mensal)
+  // Alturas estimadas; na 1ª abertura são medidas de verdade (mediana das linhas) e guardadas por visão e largura de tela,
+  // para o cálculo de posição não errar (linhas reais costumam ser mais altas que o padrão).
+  const _cal    = window._tblCal && window._tblCal[tableView] && window._tblCal[tableView].w === window.innerWidth ? window._tblCal[tableView] : null;
+  const ROW_H   = _cal ? _cal.row : (tableView === 'mensal' ? 38 : 36); // px estimado por linha de dados
+  const HDR_H   = tableView === 'mensal' ? (_cal ? _cal.hdr : 52) : 0;  // px do cabeçalho de ano (modo mensal)
   const BUFFER  = 8;   // linhas extras acima/abaixo da viewport
   const wrap    = document.querySelector('.table-wrap');
 
@@ -8604,6 +8633,8 @@ function renderTable() {
 
   let renderedStart = -1;
   let renderedEnd   = -1;
+  // Fixação do trecho desenhado em torno do mês atual enquanto a rolagem é alinhada (solta ao primeiro movimento que não seja nosso).
+  let pinVi = null, pinSt = 0;
 
   function _buildYearHeader(row, yearIdx0) {
     const hdr = document.createElement('tr');
@@ -8675,7 +8706,8 @@ function renderTable() {
       + (row.msLabel     ? ' milestone'   : '')
       + (goalHitMap[idx] ? ' has-goal-hit': '')
       + (hasEvent        ? ' has-event'   : '')
-      + (isCompleted     ? ' completed'   : '');
+      + (isCompleted     ? ' completed'   : '')
+      + (_isAtual(row)   ? ' mes-atual'   : '');
 
     const comprasTagsHtml = (() => {
       const _lista = tableView === 'mensal'
@@ -8693,7 +8725,7 @@ function renderTable() {
 
     const periodLabel = tableView === 'mensal'
       ? `<div class="month-badge">${MONTHS_PT[row.absMonth-1]}</div>
-         <div><div class="month-label">${row.absYear} · Mês ${row.monthOfYear}/Ano ${row.yearNum}</div>
+         <div><div class="month-label${_isAtual(row) ? ' mes-atual-label' : ''}">${row.absYear} · Mês ${row.monthOfYear}/Ano ${row.yearNum}</div>
          ${row.msLabel ? `<div class="milestone-tag">${row.msLabel}</div>` : ''}
          ${goalHitMap[idx] ? goalHitMap[idx].map(g=>`<div class="goal-milestone-tag reached-tag" title="Clique para ver detalhes do objetivo" style="cursor:pointer;" onclick="openGoalModal(${g.id})"><span class="goal-prio-dot" style="background:${PRIO_COLOR[g.prio]}"></span>🎯 ${escHtml(g.nome)}</div>`).join('') : ''}
          ${comprasTagsHtml}
@@ -8787,6 +8819,7 @@ function renderTable() {
     if (!tbody.isConnected) return; // tbody foi removido/substituído do DOM
     const scrollTop    = wrap.scrollTop;
     const viewHeight   = wrap.clientHeight;
+    if (pinVi !== null && Math.abs(scrollTop - pinSt) > 3) pinVi = null;   // alguém rolou (usuário ou outra função): volta ao normal
 
     // descobre quais índices de rows estão na viewport
     let viStart = 0;
@@ -8799,6 +8832,10 @@ function renderTable() {
     }
     viStart = Math.max(0, viStart - BUFFER);
     viEnd   = Math.min(rows.length - 1, viEnd + BUFFER);
+    if (pinVi !== null) {
+      viStart = Math.max(0, pinVi - BUFFER);
+      viEnd   = Math.min(rows.length - 1, pinVi + Math.ceil(viewHeight / ROW_H) + BUFFER);
+    }
 
     if (viStart === renderedStart && viEnd === renderedEnd) return; // sem mudança
     renderedStart = viStart;
@@ -8885,6 +8922,73 @@ function renderTable() {
 
   // primeira pintura
   _paintViewport();
+
+  // calibra as alturas (uma vez por visão/largura) e redesenha já com elas
+  if (!_cal && wrap.clientHeight > 0) {
+    const hs = Array.from(tbody.querySelectorAll('tr.data-row')).map(r => r.getBoundingClientRect().height).filter(h => h > 0).sort((a, b) => a - b);
+    const hh = tbody.querySelector('tr.year-group-header');
+    if (hs.length) {
+      const med = hs[Math.floor(hs.length / 2)], hdr = hh ? hh.getBoundingClientRect().height : HDR_H;
+      window._tblCal = window._tblCal || {};
+      window._tblCal[tableView] = { row: Math.round(med * 2) / 2, hdr: Math.round(hdr * 2) / 2, w: window.innerWidth };
+      if (Math.abs(med - ROW_H) > 1.5 || (tableView === 'mensal' && Math.abs(hdr - HDR_H) > 1.5)) { renderTable(); return; }
+    }
+  }
+
+  // Ao ABRIR a tabela (ou trocar mensal/anual) o mês atual passa a ser a primeira linha visível.
+  // As alturas reais das linhas variam (etiquetas de marcos, compras, eventos), então a posição estimada (offsets) só serve de ponto
+  // de partida: depois mede-se a linha de verdade e corrige-se a rolagem até ela ficar no topo. Repete após a pintura que a própria
+  // rolagem provoca, e para assim que o usuário tocar/rolar a tabela.
+  if (window._tblIrHoje && wrap.clientHeight > 0) {
+    window._tblIrHoje = false;
+    const last = calcData[calcData.length - 1];
+    const vi = _curRow ? rows.findIndex(_isAtual) : -1;
+    if (vi >= 0) {
+      const gen = window._tblAlinhaGen = (window._tblAlinhaGen || 0) + 1;
+      const th = wrap.querySelector('thead tr') || wrap.querySelector('thead');          // a linha do cabeçalho é a que fica fixa no topo
+      const alinhar = () => {
+        if (pinVi === null) return;                                                        // já foi solta: não briga com quem está rolando
+        for (let k = 0; k < 30; k++) {
+          const topo = wrap.getBoundingClientRect().top;
+          const hdrH = th ? Math.max(0, th.getBoundingClientRect().bottom - topo) : 0;   // cabeçalho fixo (se houver) cobre o topo
+          const tr = tbody.querySelector('tr.mes-atual');
+          if (tr) {
+            const alvo = (tr.previousElementSibling && tr.previousElementSibling.classList.contains('year-group-header')) ? tr.previousElementSibling : tr;
+            const d = alvo.getBoundingClientRect().top - topo - hdrH;
+            if (Math.abs(d) <= 0.5) return;
+            const antes = wrap.scrollTop;
+            wrap.scrollTop = antes + d;
+            pinSt = wrap.scrollTop;
+            if (pinSt === antes) return;                                                   // chegou ao fim da rolagem (poucas linhas depois dele)
+          } else {
+            // linha ainda não desenhada: anda na direção certa conforme as linhas que estão desenhadas
+            const lin = Array.from(tbody.querySelectorAll('tr.data-row'));
+            if (!lin.length) return;
+            const meio = lin[Math.floor(lin.length / 2)], ym = meio.dataset.ym;
+            const vm = rows.findIndex(r => (r.absYear + '-' + String(r.absMonth).padStart(2, '0')) === ym);
+            const altMed = Math.max(30, lin.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / lin.length);
+            wrap.scrollTop += (vi - (vm < 0 ? 0 : vm)) * altMed;
+            pinSt = wrap.scrollTop;
+          }
+          _paintViewport();
+        }
+      };
+      const parar = () => { window._tblAlinhaGen++; };
+      const evs = ['touchstart', 'wheel', 'pointerdown', 'keydown'];
+      evs.forEach(e => wrap.addEventListener(e, parar, { passive: true, once: true }));
+      const ativo = () => window._tblAlinhaGen === gen && tbody.isConnected && myGen === window._tableRenderGen;
+      pinVi = vi;
+      wrap.scrollTop = Math.max(0, offsets[vi] - ((tableView === 'mensal' && yearStartSet.has(vi)) ? HDR_H : 0));
+      pinSt = wrap.scrollTop;
+      _paintViewport();
+      alinhar();
+      [30, 120, 350].forEach(ms => setTimeout(() => { if (ativo()) alinhar(); }, ms));
+      setTimeout(() => evs.forEach(e => wrap.removeEventListener(e, parar)), 700);
+    } else if (last && (_hY * 12 + _hM) > (last.absYear * 12 + last.absMonth) && rows.length) {
+      wrap.scrollTop = wrap.scrollHeight;                                                  // hoje já passou do fim da projeção
+      _paintViewport();
+    }
+  }
 }
 
 function _getSalarioRawForRow(row, idx) {
@@ -10853,6 +10957,20 @@ function renderCrisisTimeline() {
   }
 }
 
+// Os marcadores 🎯 da Tabela de Projeção vêm da lista de objetivos. Se ela muda com a tabela aberta (ex.: remover pelo
+// quadro "Detalhes dos Objetivos" aberto sobre a tabela), a tabela precisa ser redesenhada, senão o marcador antigo fica parado.
+function _lpObjetivosMudaram() {
+  try {
+    const tb = document.getElementById('tab-tabela');
+    if (tb && tb.classList.contains('active')) {
+      const w = document.querySelector('.table-wrap'), st = w ? w.scrollTop : 0;
+      renderTable();
+      if (w) w.scrollTop = st;
+    }
+  } catch (e) {}
+  try { const d = document.getElementById('tab-dash'); if (d && d.classList.contains('active')) renderDashboards(); } catch (e) {}
+}
+
 function addObjetivo() {
   const nome = document.getElementById('obj-nome').value.trim() || 'Objetivo';
   const alvo = parseFloat(document.getElementById('obj-alvo').value) || 1000;
@@ -10860,6 +10978,7 @@ function addObjetivo() {
   objetivos.push({ id: nextObjId++, nome, alvo, prio, obs: '' });
   renderObjetivos();
   saveState();
+  _lpObjetivosMudaram();
 }
 
 function addObjetivoPreset(key) {
@@ -10868,12 +10987,14 @@ function addObjetivoPreset(key) {
   objetivos.push({ id: nextObjId++, ...p });
   renderObjetivos();
   saveState();
+  _lpObjetivosMudaram();
 }
 
 function removeObjetivo(id) {
   objetivos = objetivos.filter(o => o.id !== id);
   renderObjetivos();
   saveState();
+  _lpObjetivosMudaram();
 }
 
 function updateObjetivoObs(id, val) {
@@ -10930,7 +11051,7 @@ function renderGoalsSummaryStrip() {
     const cls = reached ? 'reached' : overdue ? 'overdue' : '';
     const barColor = reached ? 'var(--green)' : overdue ? 'var(--red)' : 'var(--gold)';
     return `
-      <div class="goal-row-item ${cls}" onclick="openGoalModal()" title="Clique para ver detalhes">
+      <div class="goal-row-item ${cls}" onclick="openGoalModal(${obj.id})" title="Clique para ver os detalhes deste objetivo">
         <div class="goal-row-left">
           <span class="goal-row-prio" style="color:${prioColor[obj.prio]}">${prioLabel[obj.prio]}</span>
           <div class="goal-row-info">
@@ -10964,7 +11085,7 @@ function openGoalModal(objId) {
       title.textContent = '🎯 Detalhes dos Objetivos Financeiros';
     }
   }
-  body.innerHTML = buildGoalModalContent(objId || null);
+  body.innerHTML = buildGoalModalContent(objId != null ? objId : null);
   overlay.style.display = 'flex';
   document.body.style.overflow = 'hidden';
 }
@@ -11210,6 +11331,7 @@ function removeObjetivoModal(id) {
   objetivos = objetivos.filter(o => o.id !== id);
   renderObjetivos();
   saveState();
+  _lpObjetivosMudaram();
   
 
   const body = document.getElementById('goal-modal-body');
@@ -14836,9 +14958,70 @@ function lpRenderHdrPages() {
     if (!tab || !tab.classList.contains('active')) return;
     const body = document.getElementById(t[1]);
     const src  = document.getElementById(t[2]);
-    if (body && src) body.innerHTML = src.innerHTML;
+    if (body && src) {
+      body.innerHTML = src.innerHTML;
+      if (t[0] === 'tab-medidor') lpFitFreedomMarkers(body);
+    }
   });
 }
+
+// Medidor: encaixa os rótulos da barra dentro da largura disponível (celular) e separa os que ficariam um sobre o outro.
+function lpFitFreedomMarkers(root) {
+  try {
+    const wrap = root && root.querySelector('.freedom-track-wrap');
+    if (!wrap) return;
+    const items = Array.from(wrap.querySelectorAll('.freedom-marker')).map(m => {
+      const peq = m.querySelector('.freedom-marker-label');
+      const lab = peq || (m.firstElementChild && m.firstElementChild.firstElementChild);
+      return lab ? { lab, isTotal: !peq } : null;
+    }).filter(Boolean);
+    if (!items.length) return;
+    wrap.style.marginBottom = '';
+    items.forEach(it => { it.lab.style.position = 'relative'; it.lab.style.left = '0px'; it.lab.style.marginTop = ''; });
+    const W = wrap.getBoundingClientRect();
+    // 1) nenhum rótulo passa das bordas da barra
+    items.forEach(it => {
+      const r = it.lab.getBoundingClientRect();
+      const dx = r.left < W.left ? W.left - r.left : (r.right > W.right ? W.right - r.right : 0);
+      if (dx) it.lab.style.left = Math.round(dx) + 'px';
+    });
+    // 2) rótulos pequenos que se sobrepõem descem para uma "faixa" abaixo
+    const vis = items.filter(it => !it.isTotal && getComputedStyle(it.lab).opacity !== '0')
+      .map(it => ({ it, r: it.lab.getBoundingClientRect() }))
+      .sort((a, b) => a.r.left - b.r.left);
+    const step = Math.ceil(Math.max(0, ...vis.map(o => o.r.height))) + 1;
+    const placed = [];
+    vis.forEach(o => {
+      const bate = ln => placed.some(p => o.r.left < p.right + 4 && o.r.right > p.left - 4 &&
+        (o.r.top + ln * step) < p.bottom && (o.r.bottom + ln * step) > p.top);
+      let lane = 0;
+      while (lane < 4 && bate(lane)) lane++;
+      if (lane) o.it.lab.style.marginTop = (parseFloat(getComputedStyle(o.it.lab).marginTop) + lane * step) + 'px';
+      placed.push({ left: o.r.left, right: o.r.right, top: o.r.top + lane * step, bottom: o.r.bottom + lane * step });
+    });
+    // 3) garante espaço abaixo da barra para os rótulos não cobrirem os chips
+    const base = parseFloat(getComputedStyle(wrap).marginBottom) || 0;
+    const baixo = Math.max(...items.map(it => it.lab.getBoundingClientRect().bottom));
+    const falta = Math.ceil(baixo - wrap.getBoundingClientRect().bottom) + 8;
+    if (falta > base) wrap.style.marginBottom = falta + 'px';
+  } catch (e) {}
+}
+(function lpRefitMedidor() {
+  let t = 0;
+  const refit = function() {
+    clearTimeout(t);
+    t = setTimeout(function() {
+      try {
+        lpRenderHdrPages();
+        const mb = document.getElementById('freedom-modal-body'), ov = document.getElementById('freedom-modal-overlay');
+        if (mb && ov && ov.classList.contains('open')) lpFitFreedomMarkers(mb);
+      } catch (e) {}
+    }, 120);
+  };
+  window.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', refit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+})();
 (function lpWatchHdrPages() {
   let agendado = false;
   const rodar = function() {
@@ -14850,6 +15033,23 @@ function lpRenderHdrPages() {
     const el = document.getElementById(id);
     if (el && window.MutationObserver) new MutationObserver(rodar).observe(el, { childList:true, subtree:true, attributes:true, characterData:true });
   });
+})();
+
+
+// Virada do mês: a linha do mês atual (e o texto preto dela) acompanha o calendário sem precisar reabrir o app.
+(function lpMesAtualWatch() {
+  var ref = (function() { var d = new Date(); return d.getFullYear() + '-' + d.getMonth(); })();
+  function chk() {
+    var d = new Date(), k = d.getFullYear() + '-' + d.getMonth();
+    if (k === ref) return;
+    ref = k;
+    try {
+      var tb = document.getElementById('tab-tabela');
+      if (tb && tb.classList.contains('active') && typeof renderTable === 'function') renderTable();
+    } catch (e) {}
+  }
+  setInterval(chk, 60000);
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) chk(); });
 })();
 
 function openCurrentDataModal() {
@@ -14873,6 +15073,7 @@ function openFreedomModal() {
   if (!overlay || !body || !source) return;
   body.innerHTML = source.innerHTML;
   overlay.classList.add('open');
+  lpFitFreedomMarkers(body);
 }
 function closeFreedomModal() {
   const overlay = document.getElementById('freedom-modal-overlay');
