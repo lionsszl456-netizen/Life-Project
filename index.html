@@ -91,10 +91,10 @@
   async function finish(r) { setKey(r); go(await open({ enc: 'lpx1', d: LS.getItem('lpx_vault') }), r); }
 
   // ── Google (recuperação) ──
-  function gAuth() {
+  function gAuth(extra) {
     return new Promise(function(res, rej) {
       function run() {
-        google.accounts.oauth2.initTokenClient({ client_id: CID, scope: 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email', prompt: 'select_account',
+        google.accounts.oauth2.initTokenClient({ client_id: CID, scope: 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email' + (extra ? ' ' + extra : ''), prompt: 'select_account',
           callback: function(r) { r.access_token ? res(r.access_token) : rej(new Error('Login Google cancelado')); },
           error_callback: function() { rej(new Error('Login Google cancelado')); } }).requestAccessToken();
       }
@@ -157,9 +157,31 @@
     meta.bio = { id: id, salt: salt, iv: w.iv, ct: w.ct }; saveMeta();
   }
   async function unlockBio() { return finish(await unwrap(await hk(await bioGet(meta.bio.id, meta.bio.salt)), meta.bio)); }
-  async function recover(np) {
-    var g = await recGet(meta.rec && meta.rec.email); setKey(g.raw); await open({ enc: 'lpx1', d: LS.getItem('lpx_vault') });
-    meta.salt = b64(rnd(16)); meta.it = ITER; meta.pw = await wrap(await kdf(np, meta.salt, ITER), g.raw); saveMeta(); await finish(g.raw);
+  // ── Recuperação por código: a chave do cofre só é liberada com o código enviado ao Gmail cadastrado ──
+  var pend = null;
+  function b64u(x) { return b64(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  async function recSend() {
+    var want = meta.rec && meta.rec.email;
+    var t = await gAuth('https://www.googleapis.com/auth/gmail.send'), em = await gEmail(t);
+    if (want && want.toLowerCase() !== em.toLowerCase()) throw new Error('Use a conta Google cadastrada: ' + want);
+    var id = await recFind(t); if (!id) throw new Error('Nenhuma recuperação encontrada nesta conta Google.');
+    var f = await (await gApi(t, 'https://www.googleapis.com/drive/v3/files/' + id + '?alt=media')).json();
+    var r0 = await unwrap(await AES(ub(f.rk)), f);
+    var n = new Uint32Array(1); do { crypto.getRandomValues(n); } while (n[0] >= 4294000000);
+    var code = String(n[0] % 1000000).padStart(6, '0'), salt = b64(rnd(16));
+    var mime = ['To: ' + em, 'Subject: =?UTF-8?B?' + b64(E.encode('Life Project · código de verificação')) + '?=', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
+      b64(E.encode('Seu código para redefinir a senha do Life Project: ' + code + '\n\nEle vale por 10 minutos. Se não foi você, ignore este e-mail.'))].join('\r\n');
+    try { await gApi(t, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64u(E.encode(mime)) }) }); }
+    catch (e) { throw new Error('Não foi possível enviar o e-mail. Autorize o envio pelo Gmail e confirme que a Gmail API está ativa no projeto Google.'); }
+    pend = { salt: salt, w: await wrap(await kdf(code, salt, 100000), r0), exp: Date.now() + 600000, tries: 0 };
+    return em;
+  }
+  async function recover(code, np) {
+    if (!pend || Date.now() > pend.exp) { pend = null; throw new Error('Código expirado. Envie um novo código.'); }
+    if (++pend.tries > 5) { pend = null; throw new Error('Muitas tentativas. Envie um novo código.'); }
+    var r; try { r = await unwrap(await kdf(String(code).trim(), pend.salt, 100000), pend.w); } catch (e) { throw new Error('Código incorreto'); }
+    pend = null; setKey(r); await open({ enc: 'lpx1', d: LS.getItem('lpx_vault') });
+    meta.salt = b64(rnd(16)); meta.it = ITER; meta.pw = await wrap(await kdf(np, meta.salt, ITER), r); saveMeta(); await finish(r);
   }
 
   // ── Tela de bloqueio ──
@@ -172,9 +194,12 @@
     el.innerHTML = '<style>#lpx-lock::before{content:"";position:fixed;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2764%27%20height%3D%2764%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cpath%20d%3D%27M32%200%2064%2032%2032%2064%200%2032Z%27%20fill%3D%27none%27%20stroke%3D%27%23d4b06a%27%20stroke-opacity%3D%27.10%27%2F%3E%3Cpath%20d%3D%27M32%2015%2049%2032%2032%2049%2015%2032Z%27%20fill%3D%27none%27%20stroke%3D%27%23d4b06a%27%20stroke-opacity%3D%27.06%27%2F%3E%3C%2Fsvg%3E") center top/64px 64px;-webkit-mask-image:radial-gradient(75% 60% at 50% 24%,#000 0%,transparent 100%);mask-image:radial-gradient(75% 60% at 50% 24%,#000 0%,transparent 100%)}#lpx-lock::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(90% 60% at 50% 112%,rgba(0,0,0,.7),transparent 70%)}.lx-wrap{position:relative;z-index:1;width:100%;max-width:340px;text-align:center;animation:lxIn .6s ease both}@keyframes lxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.lx-wrap{animation:none}}.lx-mark{position:relative;width:104px;height:104px;margin:0 auto 1.7rem}.lx-mark::before{content:"";position:absolute;inset:-16px;border:1px solid rgba(214,181,121,.16);border-radius:30px;transform:rotate(45deg)}#lx-logo{position:relative;display:block;width:100%;height:100%;object-fit:cover;border-radius:26px;border:1px solid rgba(214,181,121,.4);box-shadow:0 0 0 5px rgba(214,181,121,.05),0 20px 48px rgba(0,0,0,.65),0 0 64px rgba(214,181,121,.16);opacity:0;transition:opacity .5s}.lx-title{margin:0 0 1.6rem;font:500 1.7rem/1.1 \'Playfair Display\',Georgia,serif;letter-spacing:.02em;color:#ecd9b8}#lpx-lock input{background:rgba(255,255,255,.035)!important;border:1px solid rgba(214,181,121,.22)!important;border-radius:12px!important;color:#f3eee3!important;padding-top:.8rem!important;padding-bottom:.8rem!important;padding-left:.95rem!important;transition:border-color .2s,box-shadow .2s}#lpx-lock input:focus{outline:none;border-color:rgba(214,181,121,.7)!important;box-shadow:0 0 0 3px rgba(214,181,121,.12)}#lpx-lock input::placeholder{color:#7d766a}#lpx-lock button{border-radius:12px!important}#lx-in,#lx-rc{background:linear-gradient(135deg,#e6cb94,#b8924a)!important;color:#1a1408!important;border:0!important;font-weight:600}#lx-bio{background:transparent!important;border:1px solid rgba(214,181,121,.3)!important;color:#e6cda9!important}#lpx-lock a{transition:color .2s}#lpx-lock a:hover{color:#ecd9b8}#lx-rs{color:#7a7467!important}#lx-eye{color:#b9ab8c!important}</style><div class="lx-wrap"><div class="lx-mark"><img id="lx-logo" alt="Life Project"></div><h2 class="lx-title">Life Project</h2>' +
       '<div id="lx-a"><div style="position:relative;margin:.35rem 0"><input id="lx-pw" type="password" placeholder="Senha" autocomplete="current-password" style="' + INP + ';margin:0;padding-right:3rem"><button id="lx-eye" type="button" aria-label="Mostrar senha" style="position:absolute;right:.3rem;top:50%;transform:translateY(-50%);background:none;border:0;color:#9fb0c3;padding:.45rem;cursor:pointer;line-height:0">' + EYE + '</button></div><button id="lx-in" style="' + BTN + ';background:#1f6f5c">Entrar</button>' +
       (meta.bio ? '<button id="lx-bio" style="' + BTN + '">👆 Usar biometria</button>' : '') + '<a id="lx-fg" style="' + lk + '">Esqueci a senha</a></div>' +
-      '<div id="lx-r" style="display:none"><p style="font-size:.85rem;color:#9fb0c3">Entre com a conta Google cadastrada' + (meta.rec ? ' (' + esc(meta.rec.email) + ')' : '') + ' e crie uma nova senha.</p>' +
+      '<div id="lx-r" style="display:none"><div id="lx-s1"><p style="font-size:.85rem;color:#9fb0c3">Enviaremos um código de verificação para a conta Google cadastrada' + (meta.rec ? ' (' + esc(meta.rec.email) + ')' : '') + '.</p>' +
+      '<button id="lx-sd" style="' + BTN + ';background:#1f6f5c">Enviar código</button></div>' +
+      '<div id="lx-s2" style="display:none"><p style="font-size:.85rem;color:#9fb0c3">Digite o código de 6 dígitos recebido por e-mail e crie uma nova senha.</p>' +
+      '<input id="lx-cod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Código de 6 dígitos" style="' + INP + '">' +
       '<input id="lx-n1" type="password" placeholder="Nova senha (mín. 4)" style="' + INP + '"><input id="lx-n2" type="password" placeholder="Confirmar nova senha" style="' + INP + '">' +
-      '<button id="lx-rc" style="' + BTN + ';background:#1f6f5c">Entrar com Google e redefinir</button><a id="lx-bk" style="' + lk + '">Voltar</a></div>' +
+      '<button id="lx-rc" style="' + BTN + ';background:#1f6f5c">Redefinir senha</button><a id="lx-rn" style="' + lk + '">Reenviar código</a></div><a id="lx-bk" style="' + lk + '">Voltar</a></div>' +
       '<div id="lx-m" style="color:#ff8a8a;font-size:.85rem;min-height:1.3rem"></div><a id="lx-rs" style="color:#6b7c8f;font-size:.75rem;cursor:pointer">Apagar tudo e começar do zero</a></div>';
     d.documentElement.appendChild(el);
     // Logo no lugar do cadeado. LP_LOGO é definida mais abaixo na página; se ainda não existir, espera ela aparecer.
@@ -192,8 +217,10 @@
     $('lx-pw').onkeydown = function(e) { if (e.key === 'Enter') $('lx-in').onclick(); };
     if (meta.bio) { $('lx-bio').onclick = function() { run(unlockBio); }; setTimeout(function() { unlockBio().catch(function() {}); }, 400); }
     $('lx-fg').onclick = function() { if (!meta.rec) return msg('A recuperação por Gmail não foi ativada neste aparelho.'); $('lx-a').style.display = 'none'; $('lx-r').style.display = 'block'; };
-    $('lx-bk').onclick = function() { $('lx-r').style.display = 'none'; $('lx-a').style.display = 'block'; };
-    $('lx-rc').onclick = function() { run(function() { var a = $('lx-n1').value; if (a.length < 4) throw new Error('Mínimo de 4 caracteres'); if (a !== $('lx-n2').value) throw new Error('As senhas não conferem'); return recover(a); }); };
+    $('lx-bk').onclick = function() { pend = null; $('lx-s2').style.display = 'none'; $('lx-s1').style.display = 'block'; $('lx-r').style.display = 'none'; $('lx-a').style.display = 'block'; msg(''); };
+    $('lx-sd').onclick = function() { run(function() { msg('Enviando código…'); return recSend().then(function(em) { $('lx-s2').querySelector('p').textContent = 'Código enviado para ' + em + '. Digite os 6 dígitos e crie uma nova senha.'; $('lx-s1').style.display = 'none'; $('lx-s2').style.display = 'block'; msg(''); $('lx-cod').focus(); }); }); };
+    $('lx-rn').onclick = function() { run(function() { msg('Enviando código…'); return recSend().then(function() { msg('Novo código enviado.'); }); }); };
+    $('lx-rc').onclick = function() { run(function() { var a = $('lx-n1').value; if (a.length < 4) throw new Error('Mínimo de 4 caracteres'); if (a !== $('lx-n2').value) throw new Error('As senhas não conferem'); var c = $('lx-cod').value.trim(); if (!/^\d{6}$/.test(c)) throw new Error('Digite o código de 6 dígitos'); msg('Verificando…'); return recover(c, a); }); };
     $('lx-rs').onclick = function() { if (confirm('Isso APAGA todos os dados deste aparelho (a cópia do Drive não é apagada). Continuar?')) { LS.removeItem('lpx_vault'); LS.removeItem('lpx_meta'); location.reload(); } };
   }
 
@@ -279,7 +306,7 @@
         if (a === 'bio') { if (meta.bio) { delete meta.bio; saveMeta(); } else { await bioOn(); alert('Biometria ativada.'); } }
         if (a === 'rec') {
           if (meta.rec) await recOff();
-          else if (confirm('A chave de recuperação ficará na pasta privada do app no seu Google Drive: quem entrar na sua conta Google poderá redefinir a senha. Continuar?')) alert('Recuperação ativada para ' + await recOn());
+          else if (confirm('A chave de recuperação ficará na pasta privada do app no seu Google Drive: ao esquecer a senha, um código de verificação será enviado por e-mail para essa conta Google e liberará a criação de uma nova senha. Continuar?')) alert('Recuperação ativada para ' + await recOn());
         }
       } catch (x) { alert(x.message || 'Erro'); }
       render();
