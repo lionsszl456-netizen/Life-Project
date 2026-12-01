@@ -7,7 +7,7 @@
 // recuperação pela conta Google (arquivo na pasta privada do app no Drive) e backup do Drive criptografado.
 (function() {
   if (window.LPX) return;
-  var OK = /^https?:$/.test(location.protocol), WHY = 'Abra o app pelo endereço https (GitHub Pages). No arquivo aberto direto do celular (content://) o navegador não guarda a senha de forma confiável e não libera a biometria.', CID = '911526245969-2g85cld8qcu35pl6sfbs1p8441q27cdm.apps.googleusercontent.com', ITER = 600000, E = new TextEncoder(), D = new TextDecoder(), S = crypto.subtle, LS = window.localStorage;
+  var OK = /^https?:$/.test(location.protocol), WHY = 'Abra o app pelo endereço https (GitHub Pages). No arquivo aberto direto do celular (content://) o navegador não guarda a senha de forma confiável e não libera a biometria.', CID = '572503301450-6ucm2a2ho0gipcundl8kirs2723u2cc3.apps.googleusercontent.com', ITER = 600000, E = new TextEncoder(), D = new TextDecoder(), S = crypto.subtle, LS = window.localStorage;
   var EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>', EYE_OFF = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.7 10.7 0 0 1 12 4c7 0 11 7 11 7a19.9 19.9 0 0 1-3.17 4.19M14.12 14.12A3 3 0 1 1 9.88 9.88"/><path d="M1 1l22 22"/></svg>';
   var BTN = 'width:100%;padding:.7rem;margin:.35rem 0;border-radius:8px;border:1px solid #2c3a4a;background:#16202b;color:#e8eef5;font-size:.95rem;cursor:pointer';
   var INP = 'width:100%;box-sizing:border-box;padding:.7rem;margin:.35rem 0;border-radius:8px;border:1px solid #2c3a4a;background:#0f1720;color:#e8eef5;font-size:1rem';
@@ -11612,7 +11612,7 @@ function confirmResetAll() {
 // nuvem) com a alteração mais recente vence — mesmo espírito do backup
 // manual .json que o app já tem, só que automático.
 // ══════════════════════════════════════════════════════════════════════════
-const GD_CLIENT_ID = '911526245969-2g85cld8qcu35pl6sfbs1p8441q27cdm.apps.googleusercontent.com';
+const GD_CLIENT_ID = '572503301450-6ucm2a2ho0gipcundl8kirs2723u2cc3.apps.googleusercontent.com';
 const GD_SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
 const GD_FILE_NAME = 'life_project_sync_v1.json';
 // ── Preferências de notificação da Agenda (lp_agenda_notif_v1) ─────────────────────────────────────
