@@ -34,7 +34,7 @@
   // se perderia e a senha seria pedida em segundos, ignorando o tempo escolhido em "Bloquear após … fora do app".
   // Ao sair, a chave é guardada cifrada por uma chave NÃO exportável do navegador (IndexedDB), com a hora da saída. Ao reabrir:
   // dentro do tempo escolhido, entra direto; passou do tempo, o registro é apagado e a senha é pedida. Uso único; "Bloquear agora" apaga.
-  var locking = false, gDone = false, gSaving = null;
+  var locking = false, wiping = false, gDone = false, gSaving = null;
   function gdb() { return new Promise(function(res, rej) { var r = indexedDB.open('lpx-grace', 1); r.onupgradeneeded = function() { r.result.createObjectStore('s'); }; r.onsuccess = function() { res(r.result); }; r.onerror = function() { rej(r.error); }; }); }
   function gtx(mode, fn) { return gdb().then(function(db) { return new Promise(function(res, rej) { var t = db.transaction('s', mode), q = fn(t.objectStore('s')); t.oncomplete = function() { db.close(); res(q && q.result); }; t.onerror = t.onabort = function() { db.close(); rej(t.error); }; }); }); }
   function graceDel() { return gtx('readwrite', function(st) { return st.clear(); }).catch(function() {}); }
@@ -82,12 +82,19 @@
   }
   function flush() {
     clearTimeout(tm);
-    busy = busy.then(function() { return keyP && map ? seal(map).then(function(o) { LS.setItem('lpx_vault', o.d); }) : 0; }).catch(function(e) { console.error('LPX', e); });
+    busy = busy.then(function() { return keyP && map && !wiping ? seal(map).then(function(o) { LS.setItem('lpx_vault', o.d); }) : 0; }).catch(function(e) { console.error('LPX', e); });
     return busy;
   }
   function dirty() { clearTimeout(tm); tm = setTimeout(flush, 250); }
   function go(m, r) { window.name = 'LPX1:' + JSON.stringify({ m: m, k: b64(r) }); location.reload(); }
   function lock() { locking = true; return graceDel().then(flush).then(function() { return graceDel(); }).then(function() { location.reload(); }); }
+  async function wipe() {   // apaga os dados e a proteção DESTE aparelho (a cópia do Drive não é tocada)
+    wiping = true; locking = true; clearTimeout(tm);
+    try { await busy; } catch (e) {}
+    await graceDel();
+    LS.removeItem('lpx_vault'); LS.removeItem('lpx_meta');
+    location.reload();
+  }
   async function finish(r) { setKey(r); go(await open({ enc: 'lpx1', d: LS.getItem('lpx_vault') }), r); }
 
   // ── Google (recuperação) ──
@@ -200,7 +207,7 @@
       '<input id="lx-cod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Código de 6 dígitos" style="' + INP + '">' +
       '<input id="lx-n1" type="password" placeholder="Nova senha (mín. 4)" style="' + INP + '"><input id="lx-n2" type="password" placeholder="Confirmar nova senha" style="' + INP + '">' +
       '<button id="lx-rc" style="' + BTN + ';background:#1f6f5c">Redefinir senha</button><a id="lx-rn" style="' + lk + '">Reenviar código</a></div><a id="lx-bk" style="' + lk + '">Voltar</a></div>' +
-      '<div id="lx-m" style="color:#ff8a8a;font-size:.85rem;min-height:1.3rem"></div><a id="lx-rs" style="color:#6b7c8f;font-size:.75rem;cursor:pointer">Apagar tudo e começar do zero</a></div>';
+      '<div id="lx-m" style="color:#ff8a8a;font-size:.85rem;min-height:1.3rem"></div></div>';
     d.documentElement.appendChild(el);
     // Logo no lugar do cadeado. LP_LOGO é definida mais abaixo na página; se ainda não existir, espera ela aparecer.
     (function() {
@@ -221,12 +228,11 @@
     $('lx-sd').onclick = function() { run(function() { msg('Enviando código…'); return recSend().then(function(em) { $('lx-s2').querySelector('p').textContent = 'Código enviado para ' + em + '. Digite os 6 dígitos e crie uma nova senha.'; $('lx-s1').style.display = 'none'; $('lx-s2').style.display = 'block'; msg(''); $('lx-cod').focus(); }); }); };
     $('lx-rn').onclick = function() { run(function() { msg('Enviando código…'); return recSend().then(function() { msg('Novo código enviado.'); }); }); };
     $('lx-rc').onclick = function() { run(function() { var a = $('lx-n1').value; if (a.length < 4) throw new Error('Mínimo de 4 caracteres'); if (a !== $('lx-n2').value) throw new Error('As senhas não conferem'); var c = $('lx-cod').value.trim(); if (!/^\d{6}$/.test(c)) throw new Error('Digite o código de 6 dígitos'); msg('Verificando…'); return recover(c, a); }); };
-    $('lx-rs').onclick = function() { if (confirm('Isso APAGA todos os dados deste aparelho (a cópia do Drive não é apagada). Continuar?')) { LS.removeItem('lpx_vault'); LS.removeItem('lpx_meta'); location.reload(); } };
   }
 
   // ── Inicialização ──
   function install(un) {
-    var api = { getItem: function(k) { return k in map ? map[k] : null; }, setItem: function(k, v) { try { if (window._lpLsHook) window._lpLsHook(String(k), String(v), false); } catch (e) {} map[k] = String(v); dirty(); }, removeItem: function(k) { try { if (window._lpLsHook) window._lpLsHook(String(k), null, true); } catch (e) {} delete map[k]; dirty(); },
+    var api = { getItem: function(k) { return k in map ? map[k] : null; }, setItem: function(k, v) { if (window._lpWiping) return; try { (window._lpLsHooks || []).forEach(function(f) { f(String(k), String(v), false); }); } catch (e) {} map[k] = String(v); dirty(); }, removeItem: function(k) { try { (window._lpLsHooks || []).forEach(function(f) { f(String(k), null, true); }); } catch (e) {} delete map[k]; dirty(); },
       clear: function() { map = {}; dirty(); }, key: function(i) { var a = Object.keys(map); return i < a.length ? a[i] : null; } };
     var px = new Proxy(api, { get: function(t, p) { return p === 'length' ? Object.keys(map).length : p in t ? t[p] : (typeof p === 'string' && p in map ? map[p] : undefined); },
       set: function(t, p, v) { api.setItem(p, v); return true; }, deleteProperty: function(t, p) { api.removeItem(p); return true; }, has: function(t, p) { return p in t || p in map; },
@@ -263,7 +269,7 @@
     }
   }
 
-  window.LPX = { seal: seal, open: open, enable: enable, unlockPw: unlockPw, lock: lock, unlockBio: unlockBio };
+  window.LPX = { seal: seal, open: open, enable: enable, unlockPw: unlockPw, lock: lock, unlockBio: unlockBio, active: function() { return !!(meta && meta.pw && map); } };
 
   // ── Cartão em Backups & Ações ──
   document.addEventListener('DOMContentLoaded', function() {
@@ -290,13 +296,14 @@
         ? '<div style="font-size:.8rem;opacity:.8;margin-bottom:.5rem">Seus dados estão salvos <b>sem criptografia</b> neste aparelho. Ative a senha para cifrar tudo com AES-256 (inclusive a cópia do Drive).</div>' + (OK ? '<button data-a="on" style="' + b + '">🔒 Ativar proteção</button>' : '<div style="font-size:.8rem;color:#ffb86b;line-height:1.5">⚠ ' + WHY + '</div>')
         : '<div style="font-size:.8rem;opacity:.85;line-height:1.6">✅ Dados e cópia do Drive criptografados (AES-256-GCM)<br>👆 Biometria: <b>' + (meta.bio ? 'ativa' : 'desativada') + '</b><br>📧 Recuperação por Gmail: <b>' + (meta.rec ? esc(meta.rec.email) : 'desativada') + '</b><br>⏱ Bloquear após <select data-a="auto" style="background:none;color:inherit;border:1px solid #2c3a4a;border-radius:6px">' +
           [1, 2, 5, 15].map(function(m) { return '<option value="' + m + '"' + (meta.auto === m ? ' selected' : '') + '>' + m + ' min</option>'; }).join('') + '</select> fora do app</div><div style="margin-top:.5rem">' +
-          '<button data-a="lock" style="' + b + '">🔒 Bloquear agora</button><button data-a="pw" style="' + b + '">Alterar senha</button><button data-a="bio" style="' + b + '">' + (meta.bio ? 'Desativar' : 'Ativar') + ' biometria</button><button data-a="rec" style="' + b + '">' + (meta.rec ? 'Desativar' : 'Ativar') + ' recuperação Gmail</button></div>');
+          '<button data-a="lock" style="' + b + '">🔒 Bloquear agora</button><button data-a="pw" style="' + b + '">Alterar senha</button><button data-a="bio" style="' + b + '">' + (meta.bio ? 'Desativar' : 'Ativar') + ' biometria</button><button data-a="rec" style="' + b + '">' + (meta.rec ? 'Desativar' : 'Ativar') + ' recuperação Gmail</button><button data-a="wipe" style="' + b + ';color:#ff8a8a;border-color:#7a3b3b">🗑 Apagar tudo e começar do zero</button></div>');
     }
     card.onchange = function(e) { if (e.target.getAttribute('data-a') === 'auto') { meta.auto = +e.target.value; saveMeta(); } };
     card.onclick = async function(e) {
       var a = e.target.getAttribute('data-a'); if (!a || a === 'auto') return;
       try {
         if (a === 'lock') return lock();
+        if (a === 'wipe') { if (!confirm('Isso APAGA todos os dados e a senha DESTE aparelho (a cópia do Drive não é apagada). Continuar?')) return; return wipe(); }
         if (a === 'on') {
           var v = await dlg('Criar senha', [{ ph: 'Senha (mín. 4 caracteres)' }, { ph: 'Confirmar senha' }, { cb: 'Já ativei em outro aparelho (usar a mesma chave, via Gmail)' }]); if (!v) return;
           if (v[0].length < 4) return alert('Use pelo menos 4 caracteres.'); if (v[0] !== v[1]) return alert('As senhas não conferem.');
@@ -11411,9 +11418,13 @@ setTimeout(function() { window._lp_boot_done = true; }, 2500);
   const _get = Storage.prototype.getItem;
   const _set = Storage.prototype.setItem;
   const _rm  = Storage.prototype.removeItem;
-  const rawGet = k => { try { return _get.call(localStorage, k); } catch(e) { return null; } };
-  const rawSet = (k, v) => { try { _set.call(localStorage, k, v); } catch(e) {} };
-  const rawRm  = k => { try { _rm.call(localStorage, k); } catch(e) {} };
+  // Leitura/escrita pelo localStorage "de verdade" do app: com a senha ativada ele é um cofre (Proxy) e Storage.prototype.*.call(localStorage) falha.
+  // Gravar pelo caminho normal também faz o desfazer/refazer ser sincronizado com o Google (o gancho de sincronização enxerga a gravação).
+  const rawGet = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
+  const rawSet = (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} };
+  const rawRm  = k => { try { localStorage.removeItem(k); } catch(e) {} };
+  // Com a senha ativada o histórico fica só na memória: guardá-lo no cofre o encheria de cópias dos dados e poderia estourar o limite do navegador.
+  const encActive = () => { try { return !!(window.LPX && window.LPX.active && window.LPX.active()); } catch(e) { return false; } };
 
   let stack = [], redoStack = [];
   let timer = null, inGroup = false, restoring = false;
@@ -11421,8 +11432,9 @@ setTimeout(function() { window._lp_boot_done = true; }, 2500);
   let lastUserTarget = null, groupTarget = null;
 
   function persist(key, arr) {
+    if (encActive()) return;
     for (;;) {
-      try { _set.call(localStorage, key, JSON.stringify(arr)); return; }
+      try { localStorage.setItem(key, JSON.stringify(arr)); return; }
       catch(e) { if (arr.length <= 1) return; arr.shift(); }   // sem espaço: descarta o mais antigo
     }
   }
@@ -11432,6 +11444,7 @@ setTimeout(function() { window._lp_boot_done = true; }, 2500);
   }
   stack = load(UNDO_KEY);
   redoStack = load(REDO_KEY);
+  if (encActive()) { stack = []; redoStack = []; rawRm(UNDO_KEY); rawRm(REDO_KEY); }
 
   function snapshot() {
     const s = {};
@@ -11482,6 +11495,8 @@ setTimeout(function() { window._lp_boot_done = true; }, 2500);
     };
     hooked = true;
   } catch(e) { hooked = false; }
+  // Com a senha ativada o localStorage não passa por Storage.prototype: o cofre chama este gancho a cada gravação.
+  (window._lpLsHooks = window._lpLsHooks || []).push(function(k, v, isRm) { beforeWrite(k, isRm ? null : v); });
 
   // Só ações reais do usuário contam como "edição nova" logo após um desfazer/refazer
   ['input', 'change', 'click', 'keydown', 'pointerdown', 'touchstart'].forEach(function(ev) {
@@ -11798,8 +11813,9 @@ function confirmResetAll() {
   // lá, intactos — só a ligação deste aparelho com a sincronização é desfeita.
   try { if (typeof gdDisconnect === 'function') gdDisconnect(); } catch(e) {}
   try { if (window._undoClear) window._undoClear(); } catch(e) {}
+  window._lp_boot_done = false;   // ganchos de desfazer/sincronização ignoram estas remoções
   LP_ALL_KEYS.forEach(function(k) {
-    try { Storage.prototype.removeItem.call(localStorage, k); } catch(e) {}
+    try { Storage.prototype.removeItem.call(localStorage, k); } catch(e) { try { localStorage.removeItem(k); } catch(_) {} }   // com a senha ativada o localStorage é um cofre
   });
   try { sessionStorage.clear(); sessionStorage.setItem('lp_reset_wizard', '1'); } catch(e) {}
   location.reload();
@@ -12153,6 +12169,7 @@ function _gdApplyBundle(stores) {
       lpLsFalha(we);
       throw new Error('Não foi possível gravar os dados da nuvem neste aparelho; nada foi alterado.');
     }
+    try { if (window._undoClear) window._undoClear(); } catch (e) {}   // o histórico era do estado anterior à nuvem: desfazer agora apagaria a edição vinda do outro aparelho
     if (typeof _lpResetDataCaches === 'function') _lpResetDataCaches();   // descarta cópias em memória antes de redesenhar
     if (typeof _lpRerenderAfterRestore === 'function') { try { _lpRerenderAfterRestore(); } catch(e) { console.warn('Sync Drive: erro ao redesenhar', e); } }
   } finally {
@@ -12456,7 +12473,7 @@ async function gdSyncNow(silent) {
   Storage.prototype.setItem = function(k, v) { if (this === localStorage) { try { markDirty(String(k), v, false); } catch(e) {} } return _set.apply(this, arguments); };
   Storage.prototype.removeItem = function(k) { if (this === localStorage) { try { markDirty(String(k), null, true); } catch(e) {} } return _rm.apply(this, arguments); };
   // Com a senha ativada o localStorage vira um cofre (Proxy) que NÃO passa por Storage.prototype: o cofre chama este gancho.
-  window._lpLsHook = markDirty;
+  (window._lpLsHooks = window._lpLsHooks || []).push(markDirty);
 })();
 
 // Ao carregar a página, se já esteve conectado antes, retoma a sincronização: usa o token guardado
