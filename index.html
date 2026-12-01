@@ -9559,7 +9559,9 @@ function drawMetaAtualChart() {
     drawLine(ctx,pts,'#22d3ee',wide?3:2.2);
     ctx.beginPath();ctx.arc(pts[0].x,pts[0].y,wide?6:5,0,Math.PI*2);ctx.fillStyle='#e8c97a';ctx.fill();
     ctx.fillStyle='rgba(232,201,122,0.92)';ctx.font='bold '+F1+'px Syne,sans-serif';ctx.textAlign='left';
-    ctx.fillText('último mês confirmado',pts[0].x+10,pts[0].y-(wide?15:8));
+    // se o ponto está colado na linha da meta, o rótulo desce para baixo do ponto (evita sobrepor "Meta R$ ...")
+    const _lcY = (Math.abs((pts[0].y-(wide?15:8)) - (ty-(wide?7:5))) < F1+3) ? pts[0].y+(wide?F1+10:F1+8) : pts[0].y-(wide?15:8);
+    ctx.fillText('último mês confirmado',pts[0].x+10,_lcY);
     const e=pts[pts.length-1];
     ctx.beginPath();ctx.arc(e.x,e.y,wide?5:4,0,Math.PI*2);ctx.fillStyle='#22d3ee';ctx.fill();
     ctx.fillStyle='rgba(168,184,204,0.6)';ctx.font='500 '+F1+'px DM Mono,monospace';ctx.textAlign='center';
@@ -9660,6 +9662,19 @@ function buildCheckedAnnual(checkedData) {
   return Object.values(byYear).sort((a,b)=>a.yearNum-b.yearNum);
 }
 
+// "você está aqui": mantém o texto dentro da área do gráfico (não cobre os valores do eixo Y) e desce para baixo do ponto quando ele está perto da legenda
+function _lpAqui(ctx, lp, pad, cw, w) {
+  const txt = 'você está aqui';
+  ctx.save();
+  ctx.fillStyle = 'rgba(232,201,122,0.92)'; ctx.font = 'bold 9px Syne,sans-serif'; ctx.textAlign = 'center';
+  const hw = ctx.measureText(txt).width / 2;
+  const lx = Math.min(Math.max(lp.x, pad.left + hw), w - 4 - hw);
+  const below = (lp.y - 30) < (pad.top + 28);
+  ctx.fillText(txt, lx, below ? lp.y + 26 : lp.y - 22);
+  ctx.fillText(below ? '▲' : '▼', lp.x, below ? lp.y + 15 : lp.y - 11);
+  ctx.restore();
+}
+
 function drawPatrimonioChart(annual, checkedAnnual, hasChecked) {
   const res = setupCanvas('canvas-main');
   if (!res) return;
@@ -9717,8 +9732,7 @@ function drawPatrimonioChart(annual, checkedAnnual, hasChecked) {
 
     ctx.fillStyle='rgba(232,201,122,0.92)';ctx.font='bold 9px Syne,sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('você está aqui', lp.x, lp.y-22);
-    ctx.fillText('▼', lp.x, lp.y-11);
+    _lpAqui(ctx, lp, pad, cw, w);
   }
 
   
@@ -9744,10 +9758,10 @@ function drawPatrimonioChart(annual, checkedAnnual, hasChecked) {
   ctx.fillStyle=hasChecked?'rgba(232,201,122,0.4)':'#e8c97a';
   ctx.fillText('■ Nominal'+(hasChecked?' (proj.)':''),pad.left+4,pad.top+13);
   ctx.fillStyle=hasChecked?'rgba(251,146,60,0.4)':'#fb923c';
-  ctx.fillText('■ Real'+(hasChecked?' (proj.)':''),pad.left+90,pad.top+13);
+  ctx.fillText('■ Real'+(hasChecked?' (proj.)':''),pad.left+4+ctx.measureText('■ Nominal'+(hasChecked?' (proj.)':'')).width+14,pad.top+13);
   if(hasChecked){
     ctx.fillStyle='#e8c97a';ctx.fillText('● Nominal ✓',pad.left+4,pad.top+23);
-    ctx.fillStyle='#fb923c';ctx.fillText('● Real ✓',pad.left+80,pad.top+23);
+    ctx.fillStyle='#fb923c';ctx.fillText('● Real ✓',pad.left+4+ctx.measureText('● Nominal ✓').width+14,pad.top+23);
   }
 }
 
@@ -9774,7 +9788,7 @@ function drawRendaChart(annual, checkedAnnual, hasChecked) {
     ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(168,184,204,0.25)';ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(pad.left,cy);ctx.lineTo(pad.left+cw,cy);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='rgba(168,184,204,0.35)';ctx.font='500 9px DM Mono,monospace';ctx.textAlign='left';
-    ctx.fillText('Custo de vida '+brl(custo),pad.left+4,cy-4);
+    ctx.fillText('Custo de vida '+fmtK(custo),pad.left+4,cy-4);
   }
 
   const dimA = hasChecked ? '0.15' : '0.22';
@@ -9806,8 +9820,7 @@ function drawRendaChart(annual, checkedAnnual, hasChecked) {
     ctx.fillStyle='#3ecf8e';ctx.fill();
     ctx.fillStyle='rgba(62,207,142,0.92)';ctx.font='bold 9px Syne,sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('você está aqui', lp.x, lp.y-22);
-    ctx.fillText('▼', lp.x, lp.y-11);
+    _lpAqui(ctx, lp, pad, cw, w);
   }
 
   
@@ -9821,7 +9834,7 @@ function drawRendaChart(annual, checkedAnnual, hasChecked) {
   ctx.fillStyle=hasChecked?'rgba(62,207,142,0.4)':'#3ecf8e';
   ctx.fillText('■ Renda bruta'+(hasChecked?' (proj.)':''),pad.left+4,pad.top+13);
   ctx.fillStyle=hasChecked?'rgba(45,212,191,0.4)':'#2dd4bf';
-  ctx.fillText('■ SWR 4%'+(hasChecked?' (proj.)':''),pad.left+(hasChecked?105:85),pad.top+13);
+  ctx.fillText('■ SWR 4%'+(hasChecked?' (proj.)':''),pad.left+4+ctx.measureText('■ Renda bruta'+(hasChecked?' (proj.)':'')).width+14,pad.top+13);
   if(hasChecked){
     ctx.fillStyle='#3ecf8e';ctx.fillText('● Renda ✓',pad.left+4,pad.top+23);
     ctx.fillStyle='#2dd4bf';ctx.fillText('● SWR ✓',pad.left+75,pad.top+23);
@@ -9994,8 +10007,8 @@ function drawOrcamentoPizzaChart() {
   const lx0  = VW * 0.635;
   const desk = !!(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
   const rowMax = desk ? 26 : 22;                       // espaço por linha da legenda
-  const itemH = (VH - 24) / slices.length;
-  const maxRows = Math.floor((VH - 24) / (desk ? 20 : 22)); 
+  const itemH = (VH - 24) / Math.min(slices.length, Math.floor((VH - 24) / 22));   // passo pelo nº de linhas exibidas (antes dividia por todas as categorias e as linhas se sobrepunham)
+  const maxRows = Math.floor((VH - 24) / 22);   // cada item ocupa 2 linhas de texto: mínimo de 22 unidades por item 
 
   slices.slice(0, maxRows).forEach((s, i) => {
     const rowY = 16 + i * Math.min(itemH, rowMax) + Math.min(itemH, rowMax) * 0.22;
@@ -10337,8 +10350,7 @@ function drawComposicaoChart(annual, checkedAnnual, hasChecked) {
 
     ctx.fillStyle='rgba(232,201,122,0.92)';ctx.font='bold 9px Syne,sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('você está aqui', lp.x, lp.y-22);
-    ctx.fillText('▼', lp.x, lp.y-11);
+    _lpAqui(ctx, lp, pad, cw, w);
   }
 
   ctx.fillStyle='rgba(168,184,204,0.6)';ctx.font='500 9px DM Mono,monospace';ctx.textAlign='right';
@@ -10351,10 +10363,10 @@ function drawComposicaoChart(annual, checkedAnnual, hasChecked) {
   ctx.fillStyle=hasChecked?'rgba(232,201,122,0.4)':'#e8c97a';
   ctx.fillText('■ Patrimônio'+(hasChecked?' (proj.)':''),pad.left+4,pad.top+13);
   ctx.fillStyle=hasChecked?'rgba(74,158,255,0.4)':'#4a9eff';
-  ctx.fillText('■ Aportado + inicial'+(hasChecked?' (proj.)':''),pad.left+(hasChecked?110:80),pad.top+13);
+  ctx.fillText('■ Aportado + inicial'+(hasChecked?' (proj.)':''),pad.left+4+ctx.measureText('■ Patrimônio'+(hasChecked?' (proj.)':'')).width+14,pad.top+13);
   if(hasChecked){
     ctx.fillStyle='#e8c97a';ctx.fillText('● Patrimônio ✓',pad.left+4,pad.top+23);
-    ctx.fillStyle='#4a9eff';ctx.fillText('● Aportado ✓',pad.left+95,pad.top+23);
+    ctx.fillStyle='#4a9eff';ctx.fillText('● Aportado ✓',pad.left+4+ctx.measureText('● Patrimônio ✓').width+14,pad.top+23);
   }
 
   
@@ -10454,7 +10466,8 @@ function drawAnualChart(annual, checkedAnnual, hasChecked, lastCheckedIdx) {
       ctx.beginPath(); ctx.moveTo(vx, pad.top); ctx.lineTo(vx, pad.top + ch); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(232,201,122,0.8)'; ctx.font = 'bold 8px Syne,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('▶ agora', vx, pad.top + 9);
+      const _aw = ctx.measureText('▶ agora').width / 2;   // não deixa o rótulo invadir os valores do eixo Y
+      ctx.fillText('▶ agora', Math.min(Math.max(vx, pad.left + _aw), w - 4 - _aw), pad.top + 9);
     }
   }
 
@@ -10645,7 +10658,15 @@ function drawCenariosChart(checkedAnnual, hasChecked, lastCheckedIdx) {
       ctx.beginPath(); ctx.moveTo(vx, pad.top); ctx.lineTo(vx, pad.top + ch); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(232,201,122,0.75)'; ctx.font = 'bold 8px Syne,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('▶ agora', vx, pad.top + 9);
+      const _aw = ctx.measureText('▶ agora').width / 2;
+      const _ax = Math.min(Math.max(vx, pad.left + _aw), w - 4 - _aw);
+      let _ay = pad.top + 9;
+      // a legenda ("sólido = confirmado...") ocupa essa faixa: se o rótulo cair sobre ela, desce para baixo das duas linhas da legenda
+      ctx.font = '500 8px DM Mono,monospace';
+      const _lw = ctx.measureText('sólido = confirmado ✓  ·  tracejado = projetado').width;
+      ctx.font = 'bold 8px Syne,sans-serif';
+      if (_ax - _aw < pad.left + 4 + _lw + 4) _ay = pad.top + 33;
+      ctx.fillText('▶ agora', _ax, _ay);
     }
   }
 
@@ -10705,9 +10726,11 @@ function drawCenariosChart(checkedAnnual, hasChecked, lastCheckedIdx) {
   
 
   ctx.font = '500 9px DM Mono,monospace'; ctx.textAlign = 'left';
+  let _lgX = pad.left + 4;
   scenarioDefs.forEach((sc, i) => {
     ctx.fillStyle = sc.color;
-    ctx.fillText('■ ' + sc.label, pad.left + 4 + i * 65, pad.top + (hasChecked ? 21 : 12));
+    ctx.fillText('■ ' + sc.label, _lgX, pad.top + (hasChecked ? 21 : 12));
+    _lgX += ctx.measureText('■ ' + sc.label).width + 14;
   });
   if (hasChecked) {
     ctx.fillStyle = 'rgba(168,184,204,0.5)'; ctx.font = '500 8px DM Mono,monospace';
@@ -10845,7 +10868,7 @@ function drawDrawdownChart(checkedData, hasChecked, lastCheckedIdx) {
       ctx.beginPath(); ctx.arc(lp.x, lp.y, 4, 0, Math.PI * 2);
       ctx.fillStyle = '#f87171'; ctx.fill();
       ctx.fillStyle = 'rgba(232,201,122,0.8)'; ctx.font = 'bold 8px Syne,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('▶ agora', lp.x, lp.y - 9);
+      { const _aw = ctx.measureText('▶ agora').width / 2; ctx.fillText('▶ agora', Math.min(Math.max(lp.x, pad.left + _aw), w - 4 - _aw), lp.y - 9); }
     }
 
     
@@ -10896,8 +10919,8 @@ function drawDrawdownChart(checkedData, hasChecked, lastCheckedIdx) {
     ctx.fillText((v * 100).toFixed(1) + '%', pad.left - 4, pad.top + (ch / 3) * i + 3);
   }
   ctx.textAlign = 'center';
-  sampled.filter((_, i) => i % Math.ceil(n / 5) === 0 || i === n - 1).forEach((r, idx) => {
-    ctx.fillText('Ano ' + r.yearNum, sx(idx), h - pad.bottom + 14);
+  sampled.forEach((r, i) => {
+    if (i % Math.ceil(n / 5) === 0 || i === n - 1) ctx.fillText('Ano ' + r.yearNum, sx(i), h - pad.bottom + 14);
   });
 
   
@@ -13445,215 +13468,292 @@ function exportPDF() {
     ['IF em',             ifRow ? 'Ano ' + ifRow.yearNum : 'Fora do horizonte', ifRow ? '#047857' : '#b91c1c'],
   ];
 
+  // ── formatadores compactos (eixos e rótulos dos gráficos) ───────────────────
+  var fmtS = function(v, semRS) {
+    v = Number(v) || 0; var a = Math.abs(v), t;
+    if (a >= 1e6)      t = (v/1e6).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' mi';
+    else if (a >= 1e4) t = Math.round(v/1e3).toLocaleString('pt-BR') + ' mil';
+    else if (a >= 1e3) t = (v/1e3).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' mil';
+    else               t = Math.round(v).toLocaleString('pt-BR');
+    return (semRS ? '' : 'R$ ') + t;
+  };
+  var metaIF = custo * 12 / 0.04;
+  var pctIF  = Math.max(0, Math.min(100, (patAtual / metaIF) * 100));
+  var pt1    = function(n) { return n.toFixed(1).replace('.', ','); };
+
+  // componente de cartão (KPI)
+  var cardHtml = function(label, value, sub, color) {
+    return '<div class="kc avoid" style="--c:' + color + '"><div class="kl">' + label + '</div>' +
+           '<div class="kv">' + value + '</div>' + (sub ? '<div class="ks">' + sub + '</div>' : '') + '</div>';
+  };
+  var kpiHtml = kpis.map(function(k) { return cardHtml(k[0], k[1], '', k[2]); }).join('');
+
+  // ── Destaque: independência financeira ──────────────────────────────────────
+  var heroHtml =
+    '<div class="hero avoid">' +
+      '<div class="hero-l"><div class="hl">Independência financeira</div>' +
+        '<div class="hv">' + (ifRow ? 'Ano ' + ifRow.yearNum : 'Fora do horizonte') + '</div>' +
+        '<div class="hs">' + (ifRow && idade ? 'aos ' + (idade + ifRow.yearNum - 1) + ' anos · ' : '') +
+        'renda bruta ≥ custo de vida de ' + fmt(custo) + '/mês</div></div>' +
+      '<div class="hero-r"><div class="hl">Caminho até a meta de IF</div>' +
+        '<div class="hbar"><i style="width:' + pctIF.toFixed(1) + '%"></i></div>' +
+        '<div class="hs"><b>' + pt1(pctIF) + '%</b> de ' + fmt(metaIF) + ' (SWR 4%) · atual ' + fmt(patAtual) + '</div></div>' +
+    '</div>';
+
   // ── Bloco "Dados Atuais — Progresso Confirmado" ─────────────────────────────
   var progressoHtml = '';
   if (progRow) {
     var progRatio = progRow.rendaBruta / custo;
     var progCards = [
-      ['Patrimônio Atual',   fmt(progRow.patrimonio),               'Ano ' + progRow.yearNum + ', Mês ' + progRow.monthOfYear, '#b8860b'],
-      ['Valor Real (IPCA)',  fmt(progRow.realVal),                  'Poder de compra hoje',     '#c2410c'],
-      ['Renda Bruta/mês',    fmt(progRow.rendaBruta) + '/mês',      progRatio.toFixed(1) + 'x custo de vida', '#047857'],
-      ['Renda SWR 4%',       fmt(progRow.rendaSWR) + '/mês',        'Retirada segura',          '#0e7490'],
-      ['Total Aportado',     fmt(progRow.totalAportado),            'Esforço confirmado',       '#1d4ed8'],
-      ['Juros Acumulados',   fmt(progRow.jurosAcum),                progRow.totalAportado > 0 ? (progRow.jurosAcum/progRow.totalAportado).toFixed(1) + 'x o aportado' : '', '#7c3aed'],
-      ['Aporte do Período',  fmt(progRow.aporteTotal != null ? progRow.aporteTotal : progRow.aporte) + '/mês', 'Mês ' + MONTHS_PT[progRow.absMonth-1] + '/' + progRow.absYear, '#1d4ed8'],
-      ['× Custo de Vida',    progRatio.toFixed(2) + 'x',            'Renda / custo mensal',     progRatio >= 10 ? '#047857' : progRatio >= 1 ? '#a16207' : '#b91c1c'],
+      ['Patrimônio atual',   fmt(progRow.patrimonio),               'Ano ' + progRow.yearNum + ', mês ' + progRow.monthOfYear, '#b8860b'],
+      ['Valor real (IPCA)',  fmt(progRow.realVal),                  'Poder de compra hoje',     '#c2410c'],
+      ['Renda bruta/mês',    fmt(progRow.rendaBruta),               progRatio.toFixed(1) + 'x o custo de vida', '#047857'],
+      ['Renda SWR 4%/mês',   fmt(progRow.rendaSWR),                 'Retirada segura',          '#0e7490'],
+      ['Total aportado',     fmt(progRow.totalAportado),            'Esforço confirmado',       '#1d4ed8'],
+      ['Juros acumulados',   fmt(progRow.jurosAcum),                progRow.totalAportado > 0 ? (progRow.jurosAcum/progRow.totalAportado).toFixed(1) + 'x o aportado' : '', '#7c3aed'],
+      ['Aporte do período',  fmt(progRow.aporteTotal != null ? progRow.aporteTotal : progRow.aporte) + '/mês', MONTHS_PT[progRow.absMonth-1] + '/' + progRow.absYear, '#1d4ed8'],
+      ['× Custo de vida',    progRatio.toFixed(2) + 'x',            'Renda / custo mensal',     progRatio >= 10 ? '#047857' : progRatio >= 1 ? '#a16207' : '#b91c1c'],
     ];
-    var progCardsHtml = progCards.map(function(c) {
-      return '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.6rem 0.75rem;">' +
-        '<div style="font-size:9px;color:#92660c;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;">' + c[0] + '</div>' +
-        '<div style="font-size:14px;font-weight:700;color:' + c[3] + ';">' + c[1] + '</div>' +
-        '<div style="font-size:9px;color:#a16207;margin-top:2px;">' + c[2] + '</div>' +
-      '</div>';
-    }).join('');
-    var pctVsProjetado = ((progRow.patrimonio / last.patrimonio) * 100).toFixed(1);
+    var pctVsProjetado = Math.max(0, Math.min(100, (progRow.patrimonio / last.patrimonio) * 100));
     progressoHtml =
-      '<div class="sectitle">📌 Dados Atuais — Progresso Confirmado</div>' +
-      '<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:0.5rem 0.8rem;margin-bottom:0.6rem;font-size:11px;color:#78350f;">' +
-        '✓ ' + checkedRows.length + ' mês' + (checkedRows.length > 1 ? 'es' : '') + ' confirmado' + (checkedRows.length > 1 ? 's' : '') +
-        ' &nbsp;·&nbsp; Último: Ano ' + progRow.yearNum + ' / Mês ' + progRow.monthOfYear +
-        ' &nbsp;·&nbsp; ' + MONTHS_PT[progRow.absMonth-1] + '/' + progRow.absYear +
-        ' &nbsp;·&nbsp; Patrimônio confirmado representa <strong>' + pctVsProjetado + '%</strong> do total projetado' +
+      '<div class="sec">Dados atuais · progresso confirmado</div>' +
+      '<div class="banner avoid">' +
+        '<div><b>✓ ' + checkedRows.length + ' mês' + (checkedRows.length > 1 ? 'es' : '') + ' confirmado' + (checkedRows.length > 1 ? 's' : '') + '</b>' +
+        ' &nbsp;·&nbsp; último: ano ' + progRow.yearNum + ' / mês ' + progRow.monthOfYear + ' (' + MONTHS_PT[progRow.absMonth-1] + '/' + progRow.absYear + ')</div>' +
+        '<div class="bw"><div class="bar"><i style="width:' + pctVsProjetado.toFixed(1) + '%"></i></div>' +
+        '<span><b>' + pt1(pctVsProjetado) + '%</b> do patrimônio final projetado</span></div>' +
       '</div>' +
-      '<div class="kgrid">' + progCardsHtml + '</div>';
+      '<div class="kgrid">' + progCards.map(function(c) { return cardHtml(c[0], c[1], c[2], c[3]); }).join('') + '</div>';
   } else {
     progressoHtml =
-      '<div class="sectitle">📌 Dados Atuais — Progresso Confirmado</div>' +
-      '<div style="background:#f3f4f6;border:1px dashed #d1d5db;border-radius:8px;padding:0.8rem 1rem;margin-bottom:1rem;font-size:11px;color:#6b7280;text-align:center;">' +
-        'Nenhum Aporte Realizado registrado ainda. Preencha a coluna Aporte R. na aba Tabelas para registrar seu progresso real.' +
-      '</div>';
+      '<div class="sec">Dados atuais · progresso confirmado</div>' +
+      '<div class="empty avoid">Nenhum Aporte Realizado registrado ainda. Preencha a coluna Aporte R. na aba Tabelas para registrar seu progresso real.</div>';
   }
 
   var anuais = [];
   for (var k = 0; k < data.length; k++) {
     if (data[k].monthOfYear === 12 || k === data.length - 1) anuais.push(data[k]);
   }
-  // ano correspondente ao progresso confirmado (para marcar no gráfico de linha)
   var progYearNum = progRow ? progRow.yearNum : null;
   var progAnuaisIdx = -1;
   if (progYearNum !== null) {
     for (var ai = 0; ai < anuais.length; ai++) { if (anuais[ai].yearNum === progYearNum) { progAnuaisIdx = ai; break; } }
   }
 
-  // ── gráfico de linha: patrimônio nominal x real por ano, com marcador de progresso ──
-  var W = 680, H = 220, padL = 55, padR = 15, padT = 15, padB = 25;
+  // ── gráfico de área: patrimônio nominal x real por ano ──────────────────────
+  var W = 700, H = 250, padL = 64, padR = 22, padT = 34, padB = 30;
   var maxVal = 0;
-  for (var m = 0; m < anuais.length; m++) {
-    if (anuais[m].patrimonio > maxVal) maxVal = anuais[m].patrimonio;
-  }
-  var stepX = (W - padL - padR) / Math.max(1, anuais.length - 1);
-  var scaleY = function(v) { return H - padB - (v / maxVal) * (H - padT - padB); };
-  var ptsNominal = anuais.map(function(r, idx) { return (padL + idx*stepX) + ',' + scaleY(r.patrimonio); }).join(' ');
-  var ptsReal    = anuais.map(function(r, idx) { return (padL + idx*stepX) + ',' + scaleY(r.realVal);     }).join(' ');
+  for (var m = 0; m < anuais.length; m++) { if (anuais[m].patrimonio > maxVal) maxVal = anuais[m].patrimonio; }
+  if (!(maxVal > 0)) maxVal = 1;
+  var stepX  = (W - padL - padR) / Math.max(1, anuais.length - 1);
+  var scaleY = function(v) { return H - padB - (Math.max(0, v) / maxVal) * (H - padT - padB); };
+  var xAt    = function(idx) { return padL + idx * stepX; };
+  var ptsNominal = anuais.map(function(r, idx) { return xAt(idx).toFixed(1) + ',' + scaleY(r.patrimonio).toFixed(1); });
+  var ptsReal    = anuais.map(function(r, idx) { return xAt(idx).toFixed(1) + ',' + scaleY(r.realVal).toFixed(1); });
+  var baseY = H - padB;
+  var areaNom  = 'M' + xAt(0).toFixed(1) + ',' + baseY + ' L' + ptsNominal.join(' L') + ' L' + xAt(anuais.length - 1).toFixed(1) + ',' + baseY + ' Z';
+  var areaReal = 'M' + xAt(0).toFixed(1) + ',' + baseY + ' L' + ptsReal.join(' L')    + ' L' + xAt(anuais.length - 1).toFixed(1) + ',' + baseY + ' Z';
 
   var gridLines = '';
   for (var g = 0; g <= 4; g++) {
     var gy = padT + g * (H - padT - padB) / 4;
     var gv = maxVal * (1 - g/4);
-    gridLines += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W-padR) + '" y2="' + gy + '" stroke="#e5e7eb" stroke-width="1"/>';
-    gridLines += '<text x="' + (padL-8) + '" y="' + (gy+3) + '" font-size="9" fill="#9ca3af" text-anchor="end">' + (gv/1000).toFixed(0) + 'k</text>';
+    gridLines += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W-padR) + '" y2="' + gy + '" stroke="' + (g === 4 ? '#cbd5e1' : '#eceff3') + '" stroke-width="1"/>' +
+                 '<text x="' + (padL-9) + '" y="' + (gy+3) + '" font-size="9" fill="#94a3b8" text-anchor="end">' + fmtS(gv, true) + '</text>';
   }
   var xLabels = '';
-  var labelStep = Math.max(1, Math.ceil(anuais.length / 8));
+  var labelStep = Math.max(1, Math.ceil(anuais.length / 10));
   for (var xl = 0; xl < anuais.length; xl += labelStep) {
-    xLabels += '<text x="' + (padL + xl*stepX) + '" y="' + (H-8) + '" font-size="9" fill="#9ca3af" text-anchor="middle">A' + anuais[xl].yearNum + '</text>';
+    xLabels += '<text x="' + xAt(xl) + '" y="' + (H-10) + '" font-size="9" fill="#94a3b8" text-anchor="middle">Ano ' + anuais[xl].yearNum + '</text>';
   }
+  var li = anuais.length - 1;
+  var endLabels =
+    '<circle cx="' + xAt(li) + '" cy="' + scaleY(anuais[li].patrimonio) + '" r="3.6" fill="#b8860b" stroke="#fff" stroke-width="1.4"/>' +
+    '<text x="' + (xAt(li) - 6) + '" y="' + (scaleY(anuais[li].patrimonio) - 9) + '" font-size="9.5" font-weight="700" fill="#8a6508" text-anchor="end">' + fmtS(anuais[li].patrimonio) + '</text>' +
+    '<circle cx="' + xAt(li) + '" cy="' + scaleY(anuais[li].realVal) + '" r="3.2" fill="#c2410c" stroke="#fff" stroke-width="1.4"/>' +
+    '<text x="' + (xAt(li) - 6) + '" y="' + (scaleY(anuais[li].realVal) + 21) + '" font-size="9" font-weight="700" fill="#c2410c" text-anchor="end">' + fmtS(anuais[li].realVal) + '</text>';
 
   var progressMarker = '';
   if (progAnuaisIdx >= 0) {
-    var pmx = padL + progAnuaisIdx * stepX;
+    var pmx = xAt(progAnuaisIdx);
     var pmy = scaleY(anuais[progAnuaisIdx].patrimonio);
+    // etiqueta fica dentro do gráfico (não é cortada na borda) e não cobre o valor final do patrimônio
+    var pcx = Math.min(Math.max(pmx, padL + 48), W - 4 - 48);
+    var endLeft = xAt(li) - 6 - (fmtS(anuais[li].patrimonio).length * 6.2 + 4);
+    if (pcx + 48 + 4 > endLeft && pcx - 48 < xAt(li) + 4) pcx = Math.max(padL + 48, endLeft - 4 - 48);
     progressMarker =
-      '<line x1="' + pmx + '" y1="' + padT + '" x2="' + pmx + '" y2="' + (H-padB) + '" stroke="#15803d" stroke-width="1.4" stroke-dasharray="3,3"/>' +
-      '<circle cx="' + pmx + '" cy="' + pmy + '" r="5.5" fill="#15803d" stroke="#fff" stroke-width="1.5"/>' +
-      '<text x="' + pmx + '" y="' + (padT + 10) + '" font-size="9" fill="#15803d" text-anchor="middle" font-weight="bold">VOCÊ ESTÁ AQUI</text>';
+      '<line x1="' + pmx + '" y1="' + (padT - 4) + '" x2="' + pmx + '" y2="' + baseY + '" stroke="#15803d" stroke-width="1.2" stroke-dasharray="3,3"/>' +
+      '<circle cx="' + pmx + '" cy="' + pmy + '" r="5" fill="#15803d" stroke="#fff" stroke-width="1.6"/>' +
+      '<rect x="' + (pcx - 48) + '" y="' + (padT - 22) + '" width="96" height="15" rx="7.5" fill="#15803d"/>' +
+      '<text x="' + pcx + '" y="' + (padT - 11.5) + '" font-size="8" fill="#fff" text-anchor="middle" font-weight="700" letter-spacing="0.6">VOCÊ ESTÁ AQUI</text>';
   }
 
   var chartSvg =
-    '<svg width="100%" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" style="background:#fff;">' +
+    '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" style="display:block;font-family:\'Segoe UI\',Helvetica,Arial,sans-serif;">' +
+      '<defs>' +
+        '<linearGradient id="gN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4af37" stop-opacity="0.34"/><stop offset="1" stop-color="#d4af37" stop-opacity="0.02"/></linearGradient>' +
+        '<linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ea580c" stop-opacity="0.16"/><stop offset="1" stop-color="#ea580c" stop-opacity="0.01"/></linearGradient>' +
+      '</defs>' +
       gridLines + xLabels +
-      '<polyline points="' + ptsNominal + '" fill="none" stroke="#b8860b" stroke-width="2.2"/>' +
-      '<polyline points="' + ptsReal    + '" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="4,3"/>' +
-      progressMarker +
+      '<path d="' + areaNom  + '" fill="url(#gN)"/>' +
+      '<path d="' + areaReal + '" fill="url(#gR)"/>' +
+      '<polyline points="' + ptsNominal.join(' ') + '" fill="none" stroke="#b8860b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<polyline points="' + ptsReal.join(' ')    + '" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="5,3.5" stroke-linejoin="round"/>' +
+      progressMarker + endLabels +
     '</svg>';
 
-  // ── barras: renda bruta vs custo de vida, com destaque no ano do progresso ─
-  var ultimosN  = anuais.slice(-10);
-  // garante que o ano do progresso apareça mesmo se estiver fora dos últimos 10
+  // ── barras: renda bruta vs custo de vida, com destaque no ano do progresso ──
+  var ultimosN = anuais.slice(-10);
   if (progYearNum !== null) {
     var jaIncluido = false;
     for (var ci = 0; ci < ultimosN.length; ci++) { if (ultimosN[ci].yearNum === progYearNum) jaIncluido = true; }
-    if (!jaIncluido && progAnuaisIdx >= 0) {
-      ultimosN = anuais.slice(Math.max(0, progAnuaisIdx - 4), progAnuaisIdx + 6);
-    }
+    if (!jaIncluido && progAnuaisIdx >= 0) ultimosN = anuais.slice(Math.max(0, progAnuaisIdx - 4), progAnuaisIdx + 6);
   }
-  var maxRenda  = 0;
+  var maxRenda = 0;
   for (var b = 0; b < ultimosN.length; b++) { if (ultimosN[b].rendaBruta > maxRenda) maxRenda = ultimosN[b].rendaBruta; }
-  maxRenda = Math.max(maxRenda, custo);
-  var barW = 28, barGap = 14;
-  var BW = ultimosN.length * (barW + barGap) + 40, BH = 170, bPadB = 30, bPadT = 10;
-  var barScale = function(v) { return (v / maxRenda) * (BH - bPadT - bPadB); };
-  var custoY = BH - bPadB - barScale(custo);
+  maxRenda = Math.max(maxRenda, custo, 1);
+  var BW = 700, BH = 200, bPadL = 64, bPadR = 22, bPadT = 26, bPadB = 28;
+  var slot = (BW - bPadL - bPadR) / Math.max(1, ultimosN.length);
+  var barW = Math.min(46, slot * 0.58);
+  var barScale = function(v) { return (Math.max(0, v) / maxRenda) * (BH - bPadT - bPadB); };
+  var bBase = BH - bPadB;
+  var custoY = bBase - barScale(custo);
+  var bGrid = '';
+  for (var bg = 0; bg <= 3; bg++) {
+    var by = bPadT + bg * (BH - bPadT - bPadB) / 3;
+    bGrid += '<line x1="' + bPadL + '" y1="' + by + '" x2="' + (BW-bPadR) + '" y2="' + by + '" stroke="' + (bg === 3 ? '#cbd5e1' : '#eceff3') + '"/>' +
+             '<text x="' + (bPadL-9) + '" y="' + (by+3) + '" font-size="9" fill="#94a3b8" text-anchor="end">' + fmtS(maxRenda * (1 - bg/3), true) + '</text>';
+  }
   var bars = ultimosN.map(function(r, idx) {
-    var x = 30 + idx * (barW + barGap);
+    var x = bPadL + idx * slot + (slot - barW) / 2;
     var h = barScale(r.rendaBruta);
-    var y = BH - bPadB - h;
+    var y = bBase - h;
     var isProg = progYearNum !== null && r.yearNum === progYearNum;
-    var color  = isProg ? '#15803d' : (r.rendaBruta >= custo ? '#047857' : '#b91c1c');
-    var stroke = isProg ? '<rect x="' + (x-2) + '" y="' + (y-2) + '" width="' + (barW+4) + '" height="' + (h+2) + '" fill="none" stroke="#15803d" stroke-width="1.5" stroke-dasharray="2,2" rx="3"/>' : '';
-    var tag = isProg ? '<text x="' + (x+barW/2) + '" y="' + (y-6) + '" font-size="8" fill="#15803d" text-anchor="middle" font-weight="bold">ATUAL</text>' : '';
-    return stroke + tag + '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + h + '" fill="' + color + '" rx="2"/>' +
-           '<text x="' + (x+barW/2) + '" y="' + (BH-6) + '" font-size="8" fill="#9ca3af" text-anchor="middle">A' + r.yearNum + '</text>';
+    var ok = r.rendaBruta >= custo;
+    var fill = isProg ? '#15803d' : (ok ? '#10b981' : '#e11d48');
+    return '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + Math.max(0, h) + '" fill="' + fill + '" fill-opacity="' + (isProg ? 1 : 0.86) + '" rx="3"/>';
+  }).join('');
+  // textos (valor, selo ATUAL e ano) vêm depois da linha de custo: a linha nunca risca os números
+  var barLabels = ultimosN.map(function(r, idx) {
+    var x = bPadL + idx * slot + (slot - barW) / 2;
+    var y = bBase - barScale(r.rendaBruta);
+    var isProg = progYearNum !== null && r.yearNum === progYearNum;
+    var vy = y - 5;
+    if (custoY >= vy - 9 && custoY <= vy + 3) vy = custoY - 4;   // número colado na linha de custo: sobe para cima dela
+    var tag = isProg ? '<rect x="' + (x + barW/2 - 19) + '" y="' + (y - 21) + '" width="38" height="13" rx="6.5" fill="#15803d"/><text x="' + (x + barW/2) + '" y="' + (y - 11.5) + '" font-size="7.5" fill="#fff" text-anchor="middle" font-weight="700" letter-spacing="0.5">ATUAL</text>' : '';
+    return tag +
+      (isProg ? '' : '<text x="' + (x + barW/2) + '" y="' + vy + '" font-size="8" fill="#64748b" text-anchor="middle" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke">' + fmtS(r.rendaBruta, true) + '</text>') +
+      '<text x="' + (x + barW/2) + '" y="' + (BH - 10) + '" font-size="9" fill="#94a3b8" text-anchor="middle">Ano ' + r.yearNum + '</text>';
   }).join('');
   var barsSvg =
-    '<svg width="100%" height="' + BH + '" viewBox="0 0 ' + BW + ' ' + BH + '" xmlns="http://www.w3.org/2000/svg" style="background:#fff;">' +
-      '<line x1="20" y1="' + custoY + '" x2="' + (BW-10) + '" y2="' + custoY + '" stroke="#1d4ed8" stroke-width="1.4" stroke-dasharray="5,3"/>' +
-      '<text x="22" y="' + (custoY-4) + '" font-size="8" fill="#1d4ed8">Custo de vida</text>' +
-      bars +
+    '<svg width="100%" viewBox="0 0 ' + BW + ' ' + BH + '" xmlns="http://www.w3.org/2000/svg" style="display:block;font-family:\'Segoe UI\',Helvetica,Arial,sans-serif;">' +
+      bGrid + bars +
+      '<line x1="' + bPadL + '" y1="' + custoY + '" x2="' + (BW-bPadR) + '" y2="' + custoY + '" stroke="#1d4ed8" stroke-width="1.4" stroke-dasharray="6,4"/>' +
+      barLabels +
     '</svg>';
 
-  var tableRows = anuais.map(function(r) {
-    var isProg = progYearNum !== null && r.yearNum === progYearNum;
-    var rowStyle = isProg ? ' style="background:#fef3c7;"' : '';
-    var tag = isProg ? ' <span style="color:#15803d;font-size:9px;font-weight:700;">● ATUAL</span>' : '';
-    return '<tr' + rowStyle + '>' +
-      '<td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#374151;">Ano ' + r.yearNum + tag + '</td>' +
-      '<td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;color:#374151;">' + r.age + ' anos</td>' +
-      '<td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#1d4ed8;font-weight:600;">' + fmt(r.patrimonio) + '</td>' +
-      '<td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#047857;">' + fmt(r.rendaBruta) + '</td>' +
-      '<td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#c2410c;">' + fmt(r.realVal) + '</td>' +
-      '<td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#6b7280;">' + fmt(r.jurosAcum) + '</td>' +
-      '<td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#7c3aed;">' + (r.rendaBruta/custo).toFixed(1) + 'x</td>' +
+  // ── tabela anual ────────────────────────────────────────────────────────────
+  var tableRows = anuais.map(function(r, idx) {
+    var isProg  = progYearNum !== null && r.yearNum === progYearNum;
+    var isFinal = idx === anuais.length - 1;
+    var tag = isProg ? ' <span class="tg">● ATUAL</span>' : '';
+    return '<tr' + (isProg ? ' class="cur"' : isFinal ? ' class="fin"' : '') + '>' +
+      '<td class="l"><b>Ano ' + r.yearNum + '</b>' + tag + '</td>' +
+      '<td class="l mut">' + r.age + ' anos</td>' +
+      '<td class="n" style="color:#1d4ed8;font-weight:700;">' + fmt(r.patrimonio) + '</td>' +
+      '<td class="n" style="color:#047857;">' + fmt(r.rendaBruta) + '</td>' +
+      '<td class="n" style="color:#c2410c;">' + fmt(r.realVal) + '</td>' +
+      '<td class="n mut">' + fmt(r.jurosAcum) + '</td>' +
+      '<td class="n" style="color:#7c3aed;font-weight:600;">' + (r.rendaBruta/custo).toFixed(1).replace('.', ',') + 'x</td>' +
     '</tr>';
   }).join('');
 
-  var now = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
-
-  var kpiHtml = kpis.map(function(k) {
-    return '<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:0.7rem 0.85rem;">' +
-      '<div style="font-size:9px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;">' + k[0] + '</div>' +
-      '<div style="font-size:15px;font-weight:700;color:' + k[2] + ';">' + k[1] + '</div>' +
-    '</div>';
+  var paramsHtml = [
+    ['Patrimônio inicial', fmt(inicial)], ['Custo de vida/mês', fmt(custo)],
+    ['Independência financeira', ifRow ? 'Ano ' + ifRow.yearNum + (idade ? ' (' + (idade + ifRow.yearNum - 1) + ' anos)' : '') : 'Fora do horizonte'],
+    ['Patrimônio atual (confirmado)', fmt(patAtual)], ['Meta de IF (SWR 4%)', fmt(metaIF)],
+    ['Juros sobre patrimônio final', pt1((last.jurosAcum/(last.patrimonio||1))*100) + '%']
+  ].map(function(p) {
+    return '<div class="pc avoid"><div class="pl">' + p[0] + '</div><div class="pv">' + p[1] + '</div></div>';
   }).join('');
 
+  var now = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
+  var logo = (typeof window.LP_LOGO === 'string' && window.LP_LOGO) ? '<img class="logo" src="' + window.LP_LOGO + '" alt="">' : '';
+
+  var css =
+    '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+    'html,body{margin:0;padding:0;background:#eef0f4;}' +
+    'body{font-family:"Segoe UI",Helvetica,Arial,sans-serif;color:#0f172a;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;}' +
+    '.wrap{max-width:794px;margin:0 auto;padding:22px 30px 34px;background:#fff;}' +
+    '.head{display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,#0b0d17 0%,#1b1c3d 100%);color:#fff;padding:18px 22px;border-radius:12px;border-bottom:3px solid #d4af37;}' +
+    '.logo{width:50px;height:50px;border-radius:11px;border:1px solid rgba(212,175,55,.55);flex:none;}' +
+    '.ht{flex:1;}.brand{font-family:Georgia,"Times New Roman",serif;font-size:24px;font-weight:700;color:#e8c97a;letter-spacing:.14em;}' +
+    '.sub{font-size:10px;color:#a5acc4;letter-spacing:.2em;text-transform:uppercase;margin-top:3px;}' +
+    '.hm{text-align:right;font-size:10.5px;color:#a5acc4;line-height:1.55;}.hm b{color:#fff;font-weight:600;}' +
+    '.sec{display:flex;align-items:center;gap:10px;margin:20px 0 9px;font-size:9.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#8a6508;break-after:avoid;}' +
+    '.sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#d4af37,rgba(212,175,55,0));}' +
+    '.hero{display:grid;grid-template-columns:1fr 1.25fr;gap:0;margin-top:16px;border:1px solid #ecdca0;border-radius:12px;background:linear-gradient(135deg,#fffdf4,#fdf3cf);overflow:hidden;}' +
+    '.hero-l{padding:15px 18px;border-right:1px solid #ecdca0;}.hero-r{padding:15px 18px;}' +
+    '.hl{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#8a6508;font-weight:700;margin-bottom:5px;}' +
+    '.hv{font-family:Georgia,serif;font-size:28px;font-weight:700;color:#0f172a;line-height:1.1;}' +
+    '.hs{font-size:10.5px;color:#6b5a1e;margin-top:6px;}.hs b{color:#0f172a;}' +
+    '.hbar,.bar{height:9px;border-radius:5px;background:#eadfae;overflow:hidden;margin:9px 0 2px;}' +
+    '.hbar i,.bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#b8860b,#e8c97a);}' +
+    '.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;}' +
+    '.kc{position:relative;background:#f8fafc;border:1px solid #e5eaf1;border-radius:10px;padding:10px 12px 10px 15px;overflow:hidden;}' +
+    '.kc:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c);}' +
+    '.kl{font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:#64748b;margin-bottom:4px;font-weight:600;}' +
+    '.kv{font-size:13.5px;font-weight:700;color:var(--c);letter-spacing:-.01em;word-break:break-word;}' +
+    '.ks{font-size:9px;color:#94a3b8;margin-top:3px;}' +
+    '.banner{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#fff8e1;border:1px solid #f3d98b;border-radius:10px;padding:9px 14px;margin-bottom:9px;font-size:10.5px;color:#6b4e08;}' +
+    '.bw{min-width:230px;font-size:9.5px;color:#6b4e08;}.bw .bar{margin:0 0 3px;height:7px;background:#f0e2b0;}' +
+    '.empty{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:14px;text-align:center;font-size:11px;color:#64748b;}' +
+    '.card{border:1px solid #e5eaf1;border-radius:12px;padding:12px 14px 8px;background:#fff;}' +
+    '.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:9.5px;color:#64748b;margin:7px 2px 0;}.lg i{display:inline-block;width:14px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:5px;}' +
+    '.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}' +
+    '.pc{background:#f8fafc;border:1px solid #e5eaf1;border-radius:9px;padding:9px 12px;}' +
+    '.pl{font-size:9px;color:#94a3b8;margin-bottom:2px;}.pv{font-weight:700;color:#0f172a;font-size:12px;}' +
+    'table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px;border:1px solid #e5eaf1;border-radius:10px;overflow:hidden;}' +
+    'thead{display:table-header-group;}tr{break-inside:avoid;}' +
+    'th{background:#12142b;color:#e8c97a;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;padding:9px 9px;text-align:left;font-weight:700;}' +
+    'th.n,td.n{text-align:right;white-space:nowrap;}td{padding:4.5px 9px;border-bottom:1px solid #eef1f5;}' +
+    'tbody tr:nth-child(even) td{background:#fafbfd;}tr.cur td{background:#fff3c4!important;}tr.fin td{background:#f1f5ff!important;border-bottom:0;}' +
+    '.mut{color:#94a3b8;}.tg{color:#15803d;font-size:8.5px;font-weight:700;margin-left:4px;}' +
+    '.foot{margin-top:18px;padding-top:9px;border-top:1px solid #e5eaf1;font-size:9px;color:#94a3b8;text-align:center;}' +
+    '.avoid{break-inside:avoid;}.pb{break-before:page;}' +
+    '.tb{max-width:794px;margin:14px auto 0;text-align:center;}' +
+    '.tb button{background:linear-gradient(135deg,#b8860b,#d4af37);color:#fff;border:0;border-radius:9px;padding:10px 22px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(184,134,11,.35);}' +
+    '@page{size:A4;margin:12mm 11mm 15mm;@bottom-left{content:"Life Project · Relatório de Projeção Patrimonial";font:8px "Segoe UI",Helvetica,sans-serif;color:#94a3b8;}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:8px "Segoe UI",Helvetica,sans-serif;color:#94a3b8;}}' +
+    '@media print{html,body{background:#fff;}.wrap{max-width:none;padding:0;}.no-print{display:none!important;}}';
+
   var docHtml =
-    '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Relatório Life Project</title>' +
-    '<style>' +
-      'body{font-family:Georgia,serif;color:#111;margin:0;padding:0;background:#fff;}' +
-      '.wrap{max-width:780px;margin:0 auto;padding:1.5rem 2rem 3rem;}' +
-      '.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.6rem;margin-bottom:1.4rem;}' +
-      '.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;margin-bottom:1.4rem;font-size:12px;}' +
-      'table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:1.4rem;}' +
-      'th{padding:6px 8px;text-align:left;color:#374151;background:#f3f4f6;border-bottom:2px solid #d1d5db;}' +
-      '.sectitle{font-size:11px;font-weight:700;letter-spacing:0.08em;color:#6b7280;text-transform:uppercase;margin:1.2rem 0 0.6rem;}' +
-      '@media print { @page { size:A4; margin:1.2cm 1.4cm; } .no-print{display:none;} }' +
-    '</style></head><body>' +
+    '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório Life Project</title><style>' + css + '</style></head><body>' +
+    '<div class="tb no-print"><button onclick="window.print()">🖨️ Salvar como PDF</button></div>' +
     '<div class="wrap">' +
-      '<div style="background:linear-gradient(135deg,#0d0d14,#1a1a3a);color:#fff;padding:1.4rem 1.6rem;margin:0 -2rem 1.4rem;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;">' +
-          '<div><div style="font-size:22px;font-weight:700;color:#d4af37;letter-spacing:0.04em;">LIFE PROJECT</div>' +
-          '<div style="font-size:12px;color:#9ca3af;margin-top:4px;">Relatório de Projeção Patrimonial</div></div>' +
-          '<div style="text-align:right;font-size:11px;color:#9ca3af;"><div>' + now + '</div>' +
-          '<div>Horizonte: ' + anos + ' anos' + (idade ? ' · Idade atual: ' + idade + ' anos' : '') + '</div></div>' +
-        '</div>' +
+      '<div class="head">' + logo +
+        '<div class="ht"><div class="brand">LIFE PROJECT</div><div class="sub">Relatório de Projeção Patrimonial</div></div>' +
+        '<div class="hm"><b>' + now + '</b><br>Horizonte: <b>' + anos + ' anos</b>' + (idade ? '<br>Idade atual: <b>' + idade + ' anos</b>' : '') + '</div>' +
       '</div>' +
+      heroHtml +
       progressoHtml +
-      '<div class="sectitle">Resultados ao Final do Horizonte</div>' +
+      '<div class="sec">Resultados ao final do horizonte</div>' +
       '<div class="kgrid">' + kpiHtml + '</div>' +
-      '<div class="sectitle">Evolução do Patrimônio — Nominal vs Valor Real</div>' +
-      '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:0.6rem;margin-bottom:0.4rem;">' + chartSvg + '</div>' +
-      '<div style="font-size:10px;color:#9ca3af;margin-bottom:1.2rem;">' +
-        '<span style="color:#b8860b;">▬▬</span> Patrimônio nominal &nbsp;&nbsp; <span style="color:#c2410c;">┄┄</span> Valor real (descontada inflação)' +
-        (progAnuaisIdx >= 0 ? '&nbsp;&nbsp; <span style="color:#15803d;">●┄</span> Progresso confirmado (Ano ' + progYearNum + ')' : '') +
+      '<div class="sec">Evolução do patrimônio · nominal vs valor real</div>' +
+      '<div class="card avoid">' + chartSvg +
+        '<div class="lg"><span><i style="border-color:#b8860b"></i>Patrimônio nominal</span><span><i style="border-color:#c2410c;border-top-style:dashed"></i>Valor real (descontada a inflação)</span>' +
+        (progAnuaisIdx >= 0 ? '<span><i style="border-color:#15803d"></i>Progresso confirmado (ano ' + progYearNum + ')</span>' : '') + '</div>' +
       '</div>' +
-      '<div class="sectitle">Renda Bruta vs Custo de Vida' + (progYearNum !== null ? ' (com destaque no ano atual)' : ' (últimos ' + ultimosN.length + ' anos)') + '</div>' +
-      '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:0.6rem;margin-bottom:1.4rem;">' + barsSvg + '</div>' +
-      '<div class="sectitle">Parâmetros da Projeção</div>' +
-      '<div class="pgrid">' +
-        ['Patrimônio inicial,' + fmt(inicial), 'Custo de vida/mês,' + fmt(custo),
-         'Independência financeira,' + (ifRow ? 'Ano ' + ifRow.yearNum + ' (' + (idade + ifRow.yearNum - 1) + ' anos)' : 'Fora do horizonte'),
-         'Patrimônio atual (confirmado),' + fmt(patAtual), 'Meta de IF (SWR 4%),' + fmt(custo*12/0.04),
-         'Juros sobre patrimônio,' + ((last.jurosAcum/(last.patrimonio||1))*100).toFixed(1) + '%'
-        ].map(function(s) {
-          var parts = s.split(',');
-          return '<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:0.5rem 0.7rem;">' +
-            '<div style="color:#9ca3af;font-size:10px;margin-bottom:2px;">' + parts[0] + '</div>' +
-            '<div style="font-weight:600;color:#111;">' + parts[1] + '</div></div>';
-        }).join('') +
+      '<div class="sec">Renda bruta vs custo de vida' + (progYearNum !== null ? ' · destaque no ano atual' : ' · últimos ' + ultimosN.length + ' anos') + '</div>' +
+      '<div class="card avoid">' + barsSvg +
+        '<div class="lg"><span><i style="border-color:#10b981"></i>Renda cobre o custo</span><span><i style="border-color:#e11d48"></i>Renda abaixo do custo</span><span><i style="border-color:#1d4ed8;border-top-style:dashed"></i>Custo de vida mensal (' + fmt(custo) + ')</span></div>' +
       '</div>' +
-      '<div class="sectitle">Evolução Anual</div>' +
-      '<table><thead><tr><th>Ano</th><th>Idade</th><th style="text-align:right;color:#1d4ed8;">Patrimônio</th>' +
-      '<th style="text-align:right;color:#047857;">Renda Bruta</th><th style="text-align:right;color:#c2410c;">Valor Real</th>' +
-      '<th style="text-align:right;color:#6b7280;">Juros Acum.</th><th style="text-align:right;color:#7c3aed;">x CV</th></tr></thead>' +
+      '<div class="sec">Parâmetros da projeção</div>' +
+      '<div class="pgrid">' + paramsHtml + '</div>' +
+      '<div class="sec">Evolução anual</div>' +
+      '<table><thead><tr><th>Ano</th><th>Idade</th><th class="n">Patrimônio</th><th class="n">Renda bruta</th><th class="n">Valor real</th><th class="n">Juros acum.</th><th class="n">× CV</th></tr></thead>' +
       '<tbody>' + tableRows + '</tbody></table>' +
-      '<div style="border-top:1px solid #e5e7eb;padding-top:0.6rem;font-size:10px;color:#9ca3af;text-align:center;">' +
-        'Gerado pelo Life Project · ' + now + ' · Projeção estimada — não constitui assessoria financeira.' +
-      '</div>' +
-      '<div class="no-print" style="text-align:center;margin-top:1.4rem;">' +
-        '<button onclick="window.print()" style="background:#b8860b;color:#fff;border:none;border-radius:8px;padding:0.6rem 1.4rem;font-size:13px;font-weight:600;cursor:pointer;">🖨️ Salvar como PDF</button>' +
-      '</div>' +
-    '</div>' +
-    '</body></html>';
+      '<div class="foot">Gerado pelo Life Project · ' + now + ' · Projeção estimada — não constitui assessoria financeira.</div>' +
+    '</div></body></html>';
 
   var win = window.open('', '_blank');
   if (!win) {
@@ -19208,9 +19308,7 @@ setInterval(function() {
   // Campo de valor com ponto de milhar: 17000 -> "17.000"; aceita vírgula decimal ("1.234,5").
   function fmtIn(n) {
     n = Number(n) || 0;
-    var q = (Math.round(n * 100) / 100).toString().split('.');
-    var ip = q[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return q[1] ? ip + ',' + q[1] : ip;
+    return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function parseBR(v) { var n = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : NaN; }
   function brl2(n) { return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -19525,7 +19623,7 @@ setInterval(function() {
   function autoCusto() { try { return typeof getCusto === 'function' ? getCusto() : 0; } catch (e) { return 0; } }
   function custo() { return S.custo != null ? S.custo : autoCusto(); }
   function brl(n) { return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}); }
-  function fmtIn(n) { return (Math.round((Number(n) || 0) * 100) / 100).toString().replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function fmtIn(n) { return (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function parseBR(v) { var n = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : NaN; }
 
   function render() {
