@@ -28,6 +28,45 @@
   var raw = null, keyP = null, map = null, tm = 0, busy = Promise.resolve();
   function setKey(r) { raw = r; keyP = AES(r); }
 
+  // ── Reabertura dentro do tempo de bloqueio ──
+  // O Android costuma encerrar o app em segundo plano e recarregar a página quando você volta; sem isso a chave (que só vive na memória)
+  // se perderia e a senha seria pedida em segundos, ignorando o tempo escolhido em "Bloquear após … fora do app".
+  // Ao sair, a chave é guardada cifrada por uma chave NÃO exportável do navegador (IndexedDB), com a hora da saída. Ao reabrir:
+  // dentro do tempo escolhido, entra direto; passou do tempo, o registro é apagado e a senha é pedida. Uso único; "Bloquear agora" apaga.
+  var locking = false, gDone = false, gSaving = null;
+  function gdb() { return new Promise(function(res, rej) { var r = indexedDB.open('lpx-grace', 1); r.onupgradeneeded = function() { r.result.createObjectStore('s'); }; r.onsuccess = function() { res(r.result); }; r.onerror = function() { rej(r.error); }; }); }
+  function gtx(mode, fn) { return gdb().then(function(db) { return new Promise(function(res, rej) { var t = db.transaction('s', mode), q = fn(t.objectStore('s')); t.oncomplete = function() { db.close(); res(q && q.result); }; t.onerror = t.onabort = function() { db.close(); rej(t.error); }; }); }); }
+  function graceDel() { return gtx('readwrite', function(st) { return st.clear(); }).catch(function() {}); }
+  function graceSave() {
+    if (!raw || locking) return Promise.resolve();
+    if (gSaving) return gSaving;
+    gSaving = (async function() {
+      var ck = await S.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = rnd(12);
+      var ct = new Uint8Array(await S.encrypt({ name: 'AES-GCM', iv: iv }, ck, raw));
+      if (locking) return;
+      await gtx('readwrite', function(st) { return st.put({ t: Date.now(), ck: ck, iv: iv, ct: ct }, 'g'); });
+    })().catch(function() {}).then(function() { gSaving = null; });
+    return gSaving;
+  }
+  async function graceTry() {
+    try {
+      var g = await gtx('readonly', function(st) { return st.get('g'); });
+      await graceDel();                                                         // uso único
+      if (!g || !meta || !meta.pw || gDone) return false;
+      var fora = Date.now() - g.t;
+      if (fora < 0 || fora > (+meta.auto || 2) * 60000) return false;          // passou do tempo escolhido: pede a senha
+      var r = new Uint8Array(await S.decrypt({ name: 'AES-GCM', iv: g.iv }, g.ck, g.ct));
+      if (gDone) return false;
+      await finish(r);                                                          // abre o cofre e recarrega já desbloqueado
+      return true;
+    } catch (e) { raw = null; keyP = null; return false; }
+  }
+  function cover() {
+    var el = document.createElement('div'); el.id = 'lpx-cover';
+    el.style.cssText = 'position:fixed;inset:0;background:#0b0f14;color:#e8eef5;display:flex;align-items:center;justify-content:center;font-size:2.3rem;z-index:99999';
+    el.textContent = '🔐'; document.documentElement.appendChild(el);
+  }
+
   async function seal(o) {
     if (!keyP) return o;
     var k = await keyP, iv = rnd(12);
@@ -47,7 +86,7 @@
   }
   function dirty() { clearTimeout(tm); tm = setTimeout(flush, 250); }
   function go(m, r) { window.name = 'LPX1:' + JSON.stringify({ m: m, k: b64(r) }); location.reload(); }
-  function lock() { return flush().then(function() { location.reload(); }); }
+  function lock() { locking = true; return graceDel().then(flush).then(function() { return graceDel(); }).then(function() { location.reload(); }); }
   async function finish(r) { setKey(r); go(await open({ enc: 'lpx1', d: LS.getItem('lpx_vault') }), r); }
 
   // ── Google (recuperação) ──
@@ -160,18 +199,32 @@
     try { Object.defineProperty(window, 'localStorage', gt); } catch (e) {}
     if (window.localStorage !== px) { try { Object.defineProperty(Object.getPrototypeOf(window), 'localStorage', gt); } catch (e) {} }
     if (!un) return;
-    window.addEventListener('pagehide', flush);
+    // Bloqueio automático: o tempo escolhido em "Bloquear após … fora do app" (1, 2, 5 ou 15 min).
+    // Valor ausente/inválido (backups antigos, texto em vez de número) vira 2 min e é gravado, para o seletor mostrar o que de fato vale.
+    if ([1, 2, 5, 15].indexOf(+meta.auto) < 0) { meta.auto = 2; try { saveMeta(); } catch (e) {} } else if (meta.auto !== +meta.auto) { meta.auto = +meta.auto; try { saveMeta(); } catch (e) {} }
     var t0 = 0;
+    function sai() { if (!t0) t0 = Date.now(); }                      // guarda só a 1ª saída (hidden e pagehide não se sobrepõem)
+    function volta() {
+      if (!t0) return;
+      var fora = Date.now() - t0; t0 = 0;                              // zera sempre: a próxima volta mede a partir da próxima saída
+      if (fora >= (+meta.auto || 2) * 60000) lock(); else graceDel();     // voltou dentro do tempo: não deixa o registro no aparelho
+    }
+    window.addEventListener('pagehide', function() { sai(); flush(); graceSave(); });
+    window.addEventListener('pageshow', function(e) { if (e.persisted) volta(); });   // volta pelo cache de navegação (bfcache)
     document.addEventListener('visibilitychange', function() {
-      if (document.hidden) { t0 = Date.now(); flush(); }
-      else if (t0 && meta.auto && Date.now() - t0 > meta.auto * 60000) lock();
+      if (document.hidden) { sai(); flush(); graceSave(); } else volta();
     });
   }
   if (meta && meta.pw && /lpx-reset/.test(location.hash) && confirm('APAGAR a proteção e todos os dados deste aparelho/endereço?')) { LS.removeItem('lpx_vault'); LS.removeItem('lpx_meta'); meta = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   if (meta && meta.pw) {
     var h = window.name;
     if (h.indexOf('LPX1:') === 0) { try { var o = JSON.parse(h.slice(5)); map = o.m; setKey(ub(o.k)); } catch (e) { map = null; } window.name = ''; }
-    if (map) install(true); else { map = {}; install(false); lockUI(); }
+    if (map) install(true);
+    else {
+      map = {}; install(false); cover();
+      var mostra = function() { if (gDone) return; gDone = true; var c = document.getElementById('lpx-cover'); if (c) c.remove(); lockUI(); };
+      Promise.race([graceTry(), new Promise(function(r) { setTimeout(function() { r(false); }, 4000); })]).then(function(ok) { if (!ok) mostra(); }, mostra);
+    }
   }
 
   window.LPX = { seal: seal, open: open, enable: enable, unlockPw: unlockPw, lock: lock, unlockBio: unlockBio };
@@ -19293,6 +19346,38 @@ setInterval(function() {
     return out;
   }
 
+  // Avisos (texto puro) dos itens da Tabela de Projeção em um mês a/m0 (m0 = 0..11): marcos, objetivos, metas e eventos de vida.
+  function projAlertas(a, m0) {
+    var out = [], mm = m0 + 1, cd = [], ym = a + '-' + pad(mm);
+    try { cd = (typeof calcData !== 'undefined' && calcData) ? calcData : []; } catch (e) {}
+    function slug(t) { return String(t || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24); }
+    try {
+      var row = cd.find(function(r) { return r.absYear === a && r.absMonth === mm; });
+      if (row && row.msLabel) out.push({ id: 'pjm' + slug(row.msLabel), titulo: '🏁 Marco: ' + row.msLabel, info: 'Tabela de Projeção' });
+    } catch (e) {}
+    try {
+      if (cd.length && typeof objetivos !== 'undefined') objetivos.forEach(function(o) {
+        var hit = cd.find(function(r) { return r.patrimonio >= o.alvo; });
+        if (hit && hit.absYear === a && hit.absMonth === mm) out.push({ id: 'pjo' + slug(o.nome), titulo: '🎯 Objetivo: ' + o.nome, info: 'patrimônio previsto · ' + brl0(o.alvo) });
+      });
+    } catch (e) {}
+    try {
+      (typeof window.lpMetasLista === 'function' ? window.lpMetasLista() : []).forEach(function(g, i) {
+        if (g.ym === ym) out.push({ id: 'pjg' + i + slug(g.alvo), titulo: '🎯 Meta: ' + brl0(g.alvo), info: g.idade ? g.idade + ' anos' : 'Metas' });
+      });
+    } catch (e) {}
+    try {
+      if (cd.length && typeof events !== 'undefined') events.forEach(function(ev, i) {
+        var r = cd[(ev.ano - 1) * 12 + (ev.mes - 1)];
+        if (r && r.absYear === a && r.absMonth === mm) {
+          var s = ev.tipo === 'saida' ? '💸' : ev.tipo === 'entrada' ? '💰' : '📈', p = ev.tipo === 'saida' ? '−' : ev.tipo === 'entrada' ? '+' : '→';
+          out.push({ id: 'pje' + i + slug(ev.desc), titulo: s + ' ' + ev.desc, info: 'evento de vida · ' + p + brl0(ev.valor) });
+        }
+      });
+    } catch (e) {}
+    return out;
+  }
+
   function linha(it, comDia) {
     var dia = comDia ? '<span class="ag-d" onclick="agendaSel(\'' + it.k + '\')">' + DOW[new Date(+it.k.slice(0, 4), +it.k.slice(5, 7) - 1, +it.k.slice(8, 10)).getDay()] + ' ' + it.k.slice(8, 10) + '</span>' : '';
     if (it.tipo === 'cp') {
@@ -19536,6 +19621,7 @@ setInterval(function() {
       var dt = new Date(t0.getFullYear(), t0.getMonth() + i, 1), a = dt.getFullYear(), m = dt.getMonth();
       try { (typeof window.lpDividendosDoMes === 'function' ? window.lpDividendosDoMes(a, m) : []).forEach(function(v) { add('dv' + v.id, a, m, +v.k.slice(8, 10), '', '💸 Dividendo ' + v.nome, 'recebimento previsto · ' + brl(v.valor)); }); } catch (e) {}
       evs.forEach(function(e) { var d = ocorre(e, a, m); if (d) add(e.id, a, m, d, e.hora, e.titulo, (e.fech && typeof window.lpFechInfo === 'function') ? window.lpFechInfo(a, m) : ''); });
+      try { projAlertas(a, m).forEach(function(p) { add(p.id, a, m, 1, '', p.titulo, p.info); }); } catch (e) {}
       if (mp) ((mp.mes[a + '-' + pad(m + 1)]) || []).forEach(function(cp) {
         if (cp.ok) return;
         add('cp' + cp.id, a, m, +cp.prev.slice(8, 10), '', '🛒 ' + cp.nome, 'compra prevista · ' + brl(cp.total));
