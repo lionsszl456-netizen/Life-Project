@@ -226,7 +226,7 @@
 
   // ── Inicialização ──
   function install(un) {
-    var api = { getItem: function(k) { return k in map ? map[k] : null; }, setItem: function(k, v) { map[k] = String(v); dirty(); }, removeItem: function(k) { delete map[k]; dirty(); },
+    var api = { getItem: function(k) { return k in map ? map[k] : null; }, setItem: function(k, v) { try { if (window._lpLsHook) window._lpLsHook(String(k), String(v), false); } catch (e) {} map[k] = String(v); dirty(); }, removeItem: function(k) { try { if (window._lpLsHook) window._lpLsHook(String(k), null, true); } catch (e) {} delete map[k]; dirty(); },
       clear: function() { map = {}; dirty(); }, key: function(i) { var a = Object.keys(map); return i < a.length ? a[i] : null; } };
     var px = new Proxy(api, { get: function(t, p) { return p === 'length' ? Object.keys(map).length : p in t ? t[p] : (typeof p === 'string' && p in map ? map[p] : undefined); },
       set: function(t, p, v) { api.setItem(p, v); return true; }, deleteProperty: function(t, p) { api.removeItem(p); return true; }, has: function(t, p) { return p in t || p in map; },
@@ -11766,7 +11766,7 @@ const LP_ALL_KEYS = [
   'orc_data', 'div_sim_v1', 'invtrack_data_v1', 'fo_data_v1', 'aprov_hist_v1',
   'lp_version_history_v1', 'lp_orc_mes', 'lp_inv_mes', 'lp_dth_mes', 'lp_metas_v1', 'lp_reserva_v1', 'lp_agenda_v1',
   'lp_last_json_export', 'lp_onboarding_done_v1',
-  'gd_connected', 'gd_email', 'gd_file_id', 'gd_last_sync_ts', 'gd_local_dirty_ts', 'gd_sync_sig', 'gd_base', 'gd_copia_antes_de_baixar'
+  'gd_connected', 'gd_email', 'gd_file_id', 'gd_last_sync_ts', 'gd_local_dirty_ts', 'gd_sync_sig', 'gd_base', 'gd_copia_antes_de_baixar', 'gd_dirty', 'gd_union_next', 'gd_skew'
 ];
 
 function openResetModal() {
@@ -12003,6 +12003,8 @@ async function _gdCheckAccount() {
       _gdLS_rm('gd_last_sync_ts');
       _gdLS_rm('gd_sync_sig');
       _gdLS_rm('gd_base');
+      _gdLS_rm('gd_union_next');
+      _gdLS_set('gd_dirty', '0');
       _gdLS_set('gd_local_dirty_ts', '0');
     }
     _gdLS_set('gd_email', info.email);
@@ -12041,6 +12043,9 @@ function gdDisconnect() {
   _gdLS_rm('gd_last_sync_ts');
   _gdLS_rm('gd_sync_sig');
   _gdLS_rm('gd_base');
+  _gdLS_rm('gd_dirty');
+  _gdLS_rm('gd_union_next');
+  _gdLS_rm('gd_skew');
   _gdLS_rm('gd_token');
   clearTimeout(_gdPushTimer);
   _gdSetConnectedUI(false);
@@ -12081,17 +12086,25 @@ async function _gdApiFetch(url, opts) {
 
 async function _gdFindOrCreateFileId() {
   const cached = _gdLS_get('gd_file_id');
+  let cachedOk = false;
   if (cached) {
     const chk = await _gdApiFetch('https://www.googleapis.com/drive/v3/files/' + cached + '?fields=id,modifiedTime');
-    if (chk.ok) return cached;
-    if (chk.status !== 404) throw new Error('Drive indisponível (' + chk.status + ')');   // não confunde falha de servidor com arquivo apagado
-    _gdLS_rm('gd_file_id');
+    if (chk.ok) cachedOk = true;
+    else if (chk.status !== 404) throw new Error('Drive indisponível (' + chk.status + ')');   // não confunde falha de servidor com arquivo apagado
+    else _gdLS_rm('gd_file_id');
   }
-  const q = await _gdApiFetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=modifiedTime%20desc&fields=files(id,modifiedTime)&q=name%3D%27" + GD_FILE_NAME + "%27");
-  if (!q.ok) throw new Error('Drive indisponível (' + q.status + ')');   // sem lista não dá para saber se o arquivo existe: não cria outro por cima
-  const j = await q.json();
-  if (j.files && j.files.length) { _gdLS_set('gd_file_id', j.files[0].id); return j.files[0].id; }
-  return null;   // ainda não existe — será criado no primeiro envio
+  if (cachedOk && window._gdListedOnce) return cached;
+  // Lista os arquivos com esse nome 1x por abertura: dois aparelhos que criaram o arquivo ao mesmo tempo ficariam cada um no seu, sem nunca se enxergar.
+  const q = await _gdApiFetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=createdTime&fields=files(id,createdTime,modifiedTime)&q=name%3D%27" + GD_FILE_NAME + "%27");
+  if (!q.ok) { if (cachedOk) return cached; throw new Error('Drive indisponível (' + q.status + ')'); }   // sem lista não dá para saber se o arquivo existe: não cria outro por cima
+  const fs = (await q.json()).files || [];
+  window._gdListedOnce = true; window._gdDupFiles = fs.length;
+  if (!fs.length) return cachedOk ? cached : null;   // ainda não existe — será criado no primeiro envio
+  const pick = fs[0].id;   // o mais antigo: todos os aparelhos escolhem o mesmo
+  if (cachedOk && (cached === pick || !fs.some(function(f) { return f.id === cached; }))) return cached;
+  _gdLS_set('gd_file_id', pick);
+  if (cachedOk) _gdLS_set('gd_union_next', '1');   // este aparelho usava outro arquivo: a próxima sincronização UNE os dados (nada é apagado)
+  return pick;
 }
 
 // Assinatura do CONTEÚDO dos dados ("savedAt" muda a cada salvamento e não conta): só uma mudança real
@@ -12156,10 +12169,11 @@ async function _gdDownload(fileId) {
 async function _gdUpload(fileId, stores) {
   const body = JSON.stringify(await LPX.seal({ stores: stores, savedAtDevice: new Date().toISOString() }));
   if (fileId) {
-    const r = await _gdApiFetch('https://www.googleapis.com/upload/drive/v3/files/' + fileId + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: body });
+    const r = await _gdApiFetch('https://www.googleapis.com/upload/drive/v3/files/' + fileId + '?uploadType=media&fields=modifiedTime', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: body });
     if (!r.ok) throw new Error('upload falhou (' + r.status + ')');
-    const meta = await _gdApiFetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?fields=modifiedTime');
-    return (await meta.json()).modifiedTime;
+    const mt = (await r.json()).modifiedTime;   // a data vem na própria resposta: outro aparelho não consegue se intrometer entre o envio e a leitura
+    _gdNoteSkew(mt);
+    return mt;
   }
   const boundary = 'lpsync' + Date.now();
   const metadata = { name: GD_FILE_NAME, parents: ['appDataFolder'] };
@@ -12173,6 +12187,8 @@ async function _gdUpload(fileId, stores) {
   if (!r.ok) throw new Error('criação falhou (' + r.status + ')');
   const j = await r.json();
   _gdLS_set('gd_file_id', j.id);
+  window._gdListedOnce = false;   // confere de novo se outro aparelho criou um arquivo ao mesmo tempo
+  _gdNoteSkew(j.modifiedTime);
   return j.modifiedTime;
 }
 
@@ -12249,11 +12265,25 @@ function _gdSaveBase() {
   GD_MERGE_KEYS.forEach(function(k) { o[k] = (GD_KEYS[k] === LP_NOTIF_KEY) ? lpNotifPortavel(_gdLS_get(GD_KEYS[k])) : _gdLS_get(GD_KEYS[k]); });
   _gdLS_set('gd_base', JSON.stringify(o));
 }
-function _gdMarkSynced(modifiedTs) {
+function _gdMarkSynced(modifiedTs, sent) {
+  // "sent" = exatamente o que subiu (ou desceu). Edição feita DURANTE o envio não pode ser dada como sincronizada: continua pendente e sobe em seguida.
+  sent = sent || _gdLocalBundle();
+  const sig = _gdSig(sent), o = {};
+  GD_MERGE_KEYS.forEach(function(k) { o[k] = sent[k]; });
   _gdLS_set('gd_last_sync_ts', String(modifiedTs));
-  _gdLS_set('gd_local_dirty_ts', String(modifiedTs));
-  _gdLS_set('gd_sync_sig', _gdSig(_gdLocalBundle()));
-  _gdSaveBase();
+  _gdLS_set('gd_sync_sig', sig);
+  _gdLS_set('gd_base', JSON.stringify(o));
+  const pend = _gdSig(_gdLocalBundle()) !== sig;
+  _gdLS_set('gd_dirty', pend ? '1' : '0');
+  _gdLS_set('gd_local_dirty_ts', pend ? String(Date.now()) : String(modifiedTs));
+  if (pend) { clearTimeout(_gdPushTimer); _gdPushTimer = setTimeout(function() { gdSyncNow(true); }, 400); }
+}
+// Diferença entre o relógio deste aparelho e o do Google (medida a cada envio): só desempata edições simultâneas do mesmo item
+function _gdNoteSkew(modifiedIso) { try { const t = new Date(modifiedIso).getTime(); if (t) _gdLS_set('gd_skew', String(t - Date.now())); } catch(e) {} }
+async function _gdRemoteMoved(fileId, since) {   // outro aparelho gravou depois da leitura? então refaz o ciclo (e mescla) em vez de sobrescrever
+  if (!fileId || !since) return false;
+  const m = await _gdApiFetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?fields=modifiedTime');
+  return !!(m && m.ok && new Date((await m.json()).modifiedTime).getTime() > since);
 }
 function _gdStatusOk(prefix) {
   const email = _gdLS_get('gd_email');
@@ -12322,7 +12352,8 @@ async function gdSyncNow(silent) {
     const localDirtyTs = parseInt(_gdLS_get('gd_local_dirty_ts') || '0', 10);
     const lastSyncTs = parseInt(_gdLS_get('gd_last_sync_ts') || '0', 10);
     // "Alteração local" = o conteúdo mudou de verdade desde a última sincronização
-    const localHasChanges = localDirtyTs > lastSyncTs && _gdSig(_gdLocalBundle()) !== _gdLS_get('gd_sync_sig');
+    const localHasChanges = (_gdLS_get('gd_dirty') === '1' || localDirtyTs > lastSyncTs) && _gdSig(_gdLocalBundle()) !== _gdLS_get('gd_sync_sig');
+    const skew = parseInt(_gdLS_get('gd_skew') || '0', 10) || 0, localDirtyAdj = localDirtyTs + skew;   // relógio do aparelho corrigido para o do Google
     // Este aparelho nunca sincronizou com este arquivo (aparelho novo, outro endereço, outra conta): a nuvem manda
     const neverSynced = !lastSyncTs;
 
@@ -12336,11 +12367,25 @@ async function gdSyncNow(silent) {
     // Os DOIS lados mudaram desde a última sincronização: mescla item a item em vez de um apagar o outro
     let mergedNow = false;
     const baseRaw = _gdLS_get('gd_base');
-    if (fileId && remoteModifiedTs && !neverSynced && remoteHasChanges && localHasChanges && baseRaw) {
+    // Este aparelho trocou de arquivo na nuvem (havia duplicados): une os dados dos dois lados, sem apagar nada de nenhum
+    if (fileId && remoteModifiedTs && _gdLS_get('gd_union_next') === '1') {
+      const rem0 = (await _gdDownload(fileId)).stores;
+      if (rem0 && rem0.main != null) {
+        const local0 = _gdLocalBundle(), merged0 = {};
+        Object.keys(GD_KEYS).forEach(function(k) { merged0[k] = rem0[k] === undefined ? local0[k] : (local0[k] == null ? rem0[k] : (rem0[k] == null ? local0[k] : _gdMergeStore(null, local0[k], rem0[k], true))); });
+        _gdSafetyCopy();
+        _gdApplyBundle(merged0);
+        const sent0 = _gdLocalBundle(), nm0 = await _gdUpload(fileId, sent0);
+        _gdMarkSynced(new Date(nm0).getTime(), sent0);
+        _gdLS_rm('gd_union_next');
+        applied = true; mergedNow = true;
+      }
+    }
+    if (!applied && fileId && remoteModifiedTs && !neverSynced && remoteHasChanges && localHasChanges && baseRaw) {
       const rem = (await _gdDownload(fileId)).stores;
       if (rem && rem.main != null) {
         let base = {}; try { base = JSON.parse(baseRaw) || {}; } catch(e) {}
-        const localWins = localDirtyTs > remoteModifiedTs;
+        const localWins = localDirtyAdj > remoteModifiedTs;
         const local = _gdLocalBundle(), merged = {};
         Object.keys(GD_KEYS).forEach(function(k) {
           if (rem[k] === undefined) merged[k] = local[k];
@@ -12348,38 +12393,34 @@ async function gdSyncNow(silent) {
         });
         _gdSafetyCopy();
         _gdApplyBundle(merged);
-        const nm = await _gdUpload(fileId, _gdLocalBundle());
-        _gdMarkSynced(new Date(nm).getTime());
+        const sentM = _gdLocalBundle(), nm = await _gdUpload(fileId, sentM);
+        _gdMarkSynced(new Date(nm).getTime(), sentM);
         applied = true; mergedNow = true;
       }
     }
 
-    if (!applied && fileId && remoteModifiedTs && (neverSynced || (remoteHasChanges && (!localHasChanges || remoteModifiedTs >= localDirtyTs)))) {
+    if (!applied && fileId && remoteModifiedTs && (neverSynced || (remoteHasChanges && (!localHasChanges || remoteModifiedTs >= localDirtyAdj)))) {
       remoteStores = (await _gdDownload(fileId)).stores;
       if (remoteStores && remoteStores.main != null) {
         if (localHasChanges || neverSynced) _gdSafetyCopy();
         _gdApplyBundle(remoteStores);
         applied = true;
-        _gdLS_set('gd_last_sync_ts', String(remoteModifiedTs));
-        _gdLS_set('gd_local_dirty_ts', String(remoteModifiedTs));
-        _gdLS_set('gd_sync_sig', _gdSig(_gdLocalBundle()));
-        _gdSaveBase();
+        _gdMarkSynced(remoteModifiedTs);
       } else {
         remoteUnusable = true;   // arquivo vazio/inválido na nuvem: nunca apaga os dados locais por causa dele
       }
     }
     if (!applied && (localHasChanges || remoteUnusable || (!fileId && _gdLS_get(GD_KEYS.main) != null))) {
-      const newModified = await _gdUpload(fileId, _gdLocalBundle());
+      if (fileId && remoteModifiedTs && await _gdRemoteMoved(fileId, remoteModifiedTs)) { _gdAgain = true; return; }   // outro aparelho gravou agora há pouco: refaz o ciclo (mescla) em vez de sobrescrever
+      const sentU = _gdLocalBundle();
+      const newModified = await _gdUpload(fileId, sentU);
       subiu = true;
-      const ts = new Date(newModified).getTime();
-      _gdLS_set('gd_last_sync_ts', String(ts));
-      _gdLS_set('gd_local_dirty_ts', String(ts));
-      _gdLS_set('gd_sync_sig', _gdSig(_gdLocalBundle()));
-      _gdSaveBase();
+      _gdMarkSynced(new Date(newModified).getTime(), sentU);
     } else if (!applied && fileId && remoteModifiedTs) {
       // nada a baixar nem a enviar: só registra que está em dia
       _gdLS_set('gd_last_sync_ts', String(Math.max(lastSyncTs, remoteModifiedTs)));
       _gdLS_set('gd_sync_sig', _gdSig(_gdLocalBundle()));
+      _gdLS_set('gd_dirty', '0');
       _gdSaveBase();
     }
     const email = _gdLS_get('gd_email');
@@ -12389,7 +12430,7 @@ async function gdSyncNow(silent) {
     if (typeof _lpToast === 'function') { if (mergedNow) _lpToast('☁ Edições mescladas'); else if (applied) _lpToast('☁ Atualizado de outro aparelho'); else if (subiu) _lpToast('☁ Salvo na nuvem'); }
   } catch(e) {
     console.error('Sync Drive:', e);
-    _gdSetStatus('Erro ao sincronizar', String(e.message || e).slice(0,60), 'var(--red2)');
+    _gdSetStatus('Erro ao sincronizar', String(e.message || e).slice(0,160), 'var(--red2)');
   } finally {
     _gdSyncing = false;
     if (_gdAgain) { _gdAgain = false; setTimeout(function() { gdSyncNow(true); }, 300); }
@@ -12407,12 +12448,15 @@ async function gdSyncNow(silent) {
     const cur = _gdLS_get(key);
     if (isRemove ? cur == null : _gdNormVal(key, cur) === _gdNormVal(key, newVal)) return;   // regravou o mesmo conteúdo (só mudou "savedAt"): não é edição
     _gdLS_set('gd_local_dirty_ts', String(Date.now()));
+    _gdLS_set('gd_dirty', '1');   // marca pendência sem depender do relógio (celular e notebook podem ter horas ligeiramente diferentes do Google)
     if (_gdLS_get('gd_connected') !== '1') return;
     clearTimeout(_gdPushTimer);
     _gdPushTimer = setTimeout(function() { gdSyncNow(true); }, 400);
   }
   Storage.prototype.setItem = function(k, v) { if (this === localStorage) { try { markDirty(String(k), v, false); } catch(e) {} } return _set.apply(this, arguments); };
   Storage.prototype.removeItem = function(k) { if (this === localStorage) { try { markDirty(String(k), null, true); } catch(e) {} } return _rm.apply(this, arguments); };
+  // Com a senha ativada o localStorage vira um cofre (Proxy) que NÃO passa por Storage.prototype: o cofre chama este gancho.
+  window._lpLsHook = markDirty;
 })();
 
 // Ao carregar a página, se já esteve conectado antes, retoma a sincronização: usa o token guardado
