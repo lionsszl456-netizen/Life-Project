@@ -963,6 +963,10 @@ body{
 .icon-rail-btn svg{ width: 15px; height: 15px; flex: none; }
 
 .icon-rail-undo{
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+  padding: 0;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -985,17 +989,22 @@ body{
   background: var(--surface3);
   border-color: rgba(240,180,41,0.5);
   box-shadow: 0 0 22px rgba(240,180,41,0.4), 0 2px 8px rgba(0,0,0,0.4);
-  transform: translateY(-1px);
+  /* sem translateY no hover: no mouse (Windows) o botão "fugia" de baixo do cursor e piscava */
 }
-.icon-rail-undo:active{ transform: translateY(0) scale(0.95); }
+.icon-rail-undo:active{ transform: scale(0.95); }
+.icon-rail-undo:focus-visible{ outline: 2px solid var(--gold2); outline-offset: 2px; }
 .icon-rail-undo:disabled{
   box-shadow: 0 2px 8px rgba(0,0,0,0.4);
   opacity: 0.4;
-  cursor: not-allowed;
-  pointer-events: none;
+  cursor: not-allowed;   /* sem pointer-events:none: o cursor e a dica continuam funcionando no mouse */
+  transform: none;
 }
 
 .icon-rail-redo{
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+  padding: 0;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1018,14 +1027,15 @@ body{
   background: var(--surface3);
   border-color: rgba(240,180,41,0.5);
   box-shadow: 0 0 22px rgba(240,180,41,0.4), 0 2px 8px rgba(0,0,0,0.4);
-  transform: translateY(-1px);
+  /* sem translateY no hover: no mouse (Windows) o botão "fugia" de baixo do cursor e piscava */
 }
-.icon-rail-redo:active{ transform: translateY(0) scale(0.95); }
+.icon-rail-redo:active{ transform: scale(0.95); }
+.icon-rail-redo:focus-visible{ outline: 2px solid var(--gold2); outline-offset: 2px; }
 .icon-rail-redo:disabled{
   box-shadow: 0 2px 8px rgba(0,0,0,0.4);
   opacity: 0.4;
-  cursor: not-allowed;
-  pointer-events: none;
+  cursor: not-allowed;   /* sem pointer-events:none: o cursor e a dica continuam funcionando no mouse */
+  transform: none;
 }
 
 .icon-rail-btn.active{
@@ -4716,6 +4726,9 @@ select.sel-tx option{ background-color: #000 !important; color: #fff !important;
 }
 #lp-undo-dock .icon-rail-undo,
 #lp-undo-dock .icon-rail-redo{ margin-top: 0; }
+#lp-undo-dock .icon-rail-undo:not(:disabled),
+#lp-undo-dock .icon-rail-redo:not(:disabled){ opacity: 1; }
+.icon-rail-undo svg, .icon-rail-redo svg{ width: 18px; height: 18px; display: block; pointer-events: none; }
 /* o rail desce junto com a barra de avisos (var atualizada por script), para nunca ficar por baixo dela */
 .icon-rail{ z-index: 10300; top: calc(1rem + var(--lp-alert-h, 0px)); transition: top 0.25s ease; }   /* acima de todos os modais (o maior é 10050), para o desfazer/refazer nunca ficar escondido atrás deles */
 /* o espaço reservado no fim da página está na regra body{} mais abaixo no arquivo (havia um reset !important) */
@@ -5139,8 +5152,8 @@ lpAplicarLogo();
     <span class="icon-rail-bar"></span>
   </button>
   <div id="lp-undo-dock" aria-label="Desfazer e refazer">
-  <button class="icon-rail-undo" id="icon-rail-undo-btn" onclick="undoLastAction()" title="Desfazer última ação" aria-label="Desfazer última ação">↩&#xFE0E;</button>
-  <button class="icon-rail-redo" id="icon-rail-redo-btn" onclick="redoLastAction()" title="Refazer última ação" aria-label="Refazer última ação" disabled>↪&#xFE0E;</button>
+  <button class="icon-rail-undo" id="icon-rail-undo-btn" onclick="undoLastAction()" type="button" title="Desfazer última ação (Ctrl+Z)" aria-label="Desfazer última ação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button class="icon-rail-redo" id="icon-rail-redo-btn" onclick="redoLastAction()" type="button" title="Refazer última ação (Ctrl+Y)" aria-label="Refazer última ação" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
 </div>
   <div class="icon-rail-menu" id="icon-rail-menu">
     <button class="icon-rail-btn active" id="rail-orcamento" data-tab="tab-orcamento" data-label="Orçamento" onclick="showTab('tab-orcamento');closeIconRail()" title="Orçamento"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"/><path d="M4 6v12c0 1.1.9 2 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg></button>
@@ -11448,7 +11461,7 @@ setTimeout(function() { window._lp_boot_done = true; }, 2500);
   function beforeWrite(key, newVal) {
     if (restoring || !TRACKED[key] || !window._lp_boot_done) return;
     if (norm(key, rawGet(key)) === norm(key, newVal)) return;          // nada mudou de verdade
-    if (Date.now() < settleUntil && lastUserTs <= restoredAt) return;  // regravação automática pós-restauro
+    if (restoredAt && lastUserTs <= restoredAt) return;                // nenhuma ação do usuário desde o desfazer/refazer = regravação automática (sincronização, relógio, foco da janela): não é edição nova
     if (inGroup && lastUserTarget && groupTarget && lastUserTarget !== groupTarget) inGroup = false;   // outro campo = outro passo
     if (!inGroup) { inGroup = true; groupTarget = lastUserTarget; pushUndo(snapshot()); }
     clearTimeout(timer);
@@ -11842,7 +11855,7 @@ function lpNotifMesclar(portavel, atualRaw) {   // preferências recebidas + o "
   out.srv = (typeof rec.srv === 'string' && rec.srv.length <= 300 && /^https:\/\/[^\s]+$/.test(rec.srv)) ? rec.srv.replace(/\/+$/, '') : '';   // só https: um arquivo de fora nunca aponta o push para outro lugar
   return JSON.stringify(out);
 }
-const GD_KEYS = { main: SAVE_KEY, orc: 'orc_data', div: 'div_sim_v1', inv: 'invtrack_data_v1', fo: 'fo_data_v1', aprov: 'aprov_hist_v1', compras: 'lp_compras_v1', metas: 'lp_metas_v1', reserva: 'lp_reserva_v1', agenda: 'lp_agenda_v1', notif: LP_NOTIF_KEY };
+const GD_KEYS = { main: SAVE_KEY, orc: 'orc_data', div: 'div_sim_v1', inv: 'invtrack_data_v1', fo: 'fo_data_v1', aprov: 'aprov_hist_v1', compras: 'lp_compras_v1', metas: 'lp_metas_v1', reserva: 'lp_reserva_v1', agenda: 'lp_agenda_v1', notif: LP_NOTIF_KEY, ob: 'lp_onboarding_done_v1' };
 
 let _gdTokenClient = null;
 let _gdAccessToken = null;
@@ -11850,6 +11863,7 @@ let _gdTokenExpiresAt = 0;
 let _gdSyncing = false;
 let _gdApplyingRemote = false;
 let _gdPushTimer = null;
+let _gdAgain = false;          // houve edição/pedido durante uma sincronização em andamento: repete ao terminar
 let _gdWaiter = null;          // renovação de token em andamento (resolve true/false)
 let _gdGestureArmed = false;   // aguardando um toque do usuário para renovar o token
 let _gdInteractive = false;    // último pedido de token veio de um clique em "Entrar"
@@ -12168,7 +12182,7 @@ async function _gdUpload(fileId, stores) {
 // apaga o outro": compara cada item (por id) com a cópia da última sincronização (gd_base) e
 // junta as edições dos dois lados. Item editado só de um lado → vale esse lado; apagado por um
 // lado e não mexido no outro → fica apagado; editado nos dois lados → vale o lado mais recente.
-const GD_MERGE_KEYS = ['main', 'orc', 'div', 'inv', 'fo', 'aprov', 'compras', 'metas', 'reserva', 'agenda', 'notif'];   // 'main' = Projeção e Parâmetros gerais (mescla campo a campo)
+const GD_MERGE_KEYS = ['main', 'orc', 'div', 'inv', 'fo', 'aprov', 'compras', 'metas', 'reserva', 'agenda', 'notif', 'ob'];   // 'main' = Projeção e Parâmetros gerais (mescla campo a campo)
 function _gdEq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 function _gdIsObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
 function _gdIdArr(a) { return Array.isArray(a) && a.every(function(x) { return _gdIsObj(x) && x.id != null; }); }
@@ -12278,7 +12292,7 @@ async function gdForcePull() {
     const meta = await _gdApiFetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?fields=modifiedTime');
     const ts = meta.ok ? new Date((await meta.json()).modifiedTime).getTime() : Date.now();
     _gdSafetyCopy();
-    Object.keys(GD_KEYS).forEach(function(k) { if (remote[k] === undefined) remote[k] = null; });   // forçado: o que não existe na nuvem também some daqui
+    Object.keys(GD_KEYS).forEach(function(k) { if (remote[k] === undefined && k !== 'ob') remote[k] = null; });   // forçado: o que não existe na nuvem também some daqui
     _gdApplyBundle(remote);
     _gdMarkSynced(ts);
     _gdStatusOk('Baixado da nuvem às ');
@@ -12292,7 +12306,7 @@ async function gdForcePull() {
 // data de modificação do arquivo no Drive, e decide baixar, enviar, os dois
 // (o mais novo vence) ou não fazer nada.
 async function gdSyncNow(silent) {
-  if (_gdSyncing) return;
+  if (_gdSyncing) { _gdAgain = true; return; }
   if (typeof _lpParamFocused === 'function' && _lpParamFocused()) {   // digitando um parâmetro geral: espera confirmar
     clearTimeout(_gdPushTimer);
     _gdPushTimer = setTimeout(function() { gdSyncNow(true); }, 2500);
@@ -12312,7 +12326,7 @@ async function gdSyncNow(silent) {
     // Este aparelho nunca sincronizou com este arquivo (aparelho novo, outro endereço, outra conta): a nuvem manda
     const neverSynced = !lastSyncTs;
 
-    let remoteModifiedTs = 0, remoteStores = null, applied = false, remoteUnusable = false;
+    let remoteModifiedTs = 0, remoteStores = null, applied = false, remoteUnusable = false, subiu = false;
     if (fileId) {
       const meta = await _gdApiFetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?fields=modifiedTime');
       if (meta.ok) remoteModifiedTs = new Date((await meta.json()).modifiedTime).getTime();
@@ -12356,6 +12370,7 @@ async function gdSyncNow(silent) {
     }
     if (!applied && (localHasChanges || remoteUnusable || (!fileId && _gdLS_get(GD_KEYS.main) != null))) {
       const newModified = await _gdUpload(fileId, _gdLocalBundle());
+      subiu = true;
       const ts = new Date(newModified).getTime();
       _gdLS_set('gd_last_sync_ts', String(ts));
       _gdLS_set('gd_local_dirty_ts', String(ts));
@@ -12371,11 +12386,13 @@ async function gdSyncNow(silent) {
     const now = new Date();
     _gdSetStatus('Conectado' + (email ? ' · ' + email : ''), (mergedNow ? 'Edições dos dois aparelhos mescladas às ' : 'Sincronizado às ') + '' + now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}), 'var(--teal)');
     _gdSetConnectedUI(true);
+    if (typeof _lpToast === 'function') { if (mergedNow) _lpToast('☁ Edições mescladas'); else if (applied) _lpToast('☁ Atualizado de outro aparelho'); else if (subiu) _lpToast('☁ Salvo na nuvem'); }
   } catch(e) {
     console.error('Sync Drive:', e);
     _gdSetStatus('Erro ao sincronizar', String(e.message || e).slice(0,60), 'var(--red2)');
   } finally {
     _gdSyncing = false;
+    if (_gdAgain) { _gdAgain = false; setTimeout(function() { gdSyncNow(true); }, 300); }
   }
 }
 
@@ -12392,7 +12409,7 @@ async function gdSyncNow(silent) {
     _gdLS_set('gd_local_dirty_ts', String(Date.now()));
     if (_gdLS_get('gd_connected') !== '1') return;
     clearTimeout(_gdPushTimer);
-    _gdPushTimer = setTimeout(function() { gdSyncNow(true); }, 1500);
+    _gdPushTimer = setTimeout(function() { gdSyncNow(true); }, 400);
   }
   Storage.prototype.setItem = function(k, v) { if (this === localStorage) { try { markDirty(String(k), v, false); } catch(e) {} } return _set.apply(this, arguments); };
   Storage.prototype.removeItem = function(k) { if (this === localStorage) { try { markDirty(String(k), null, true); } catch(e) {} } return _rm.apply(this, arguments); };
@@ -12415,12 +12432,32 @@ function _gdTryAutoConnect() {
 }
 setTimeout(_gdTryAutoConnect, 900);
 
-// Retoma ao voltar para o app, ao recuperar a internet e a cada 5 min com o app aberto
+// Retoma ao voltar para o app, ao recuperar a internet e a cada 1 min com o app aberto (a consulta leve de 8 s está logo abaixo)
 (function() {
   function tick() { if (_gdLS_get('gd_connected') === '1' && window._lp_boot_done) gdSyncNow(true); }
   document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') tick(); else if (_gdLS_get('gd_connected') === '1' && window._lp_boot_done && _gdTokenValid()) { clearTimeout(_gdPushTimer); gdSyncNow(true); } });   // ao sair do app, envia na hora
   window.addEventListener('online', tick);
   setInterval(function() { if (document.visibilityState === 'visible') tick(); }, 60000);
+  window.addEventListener('pagehide', function() { if (_gdLS_get('gd_connected') === '1' && window._lp_boot_done && _gdTokenValid()) { clearTimeout(_gdPushTimer); gdSyncNow(true); } });
+  // Consulta leve (só a data de modificação do arquivo) a cada 8 s com o app aberto: o que outro aparelho salvou chega aqui em segundos.
+  // Não redesenha a tela enquanto você está digitando em um campo (tenta de novo no ciclo seguinte).
+  let busy = false;
+  async function poll() {
+    if (busy || _gdSyncing || document.visibilityState !== 'visible' || !window._lp_boot_done) return;
+    if (_gdLS_get('gd_connected') !== '1' || !_gdTokenValid() || !navigator.onLine) return;
+    const id = _gdLS_get('gd_file_id'); if (!id) return;
+    const ae = document.activeElement;
+    if (ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
+    busy = true;
+    try {
+      const r = await _gdApiFetch('https://www.googleapis.com/drive/v3/files/' + id + '?fields=modifiedTime');
+      if (!r.ok) return;
+      const ts = new Date((await r.json()).modifiedTime).getTime();
+      if (ts > parseInt(_gdLS_get('gd_last_sync_ts') || '0', 10)) gdSyncNow(true);
+    } catch (e) {} finally { busy = false; }
+  }
+  setInterval(poll, 8000);
+  window.addEventListener('focus', poll);
 })();
 
 function clearState() {
@@ -12516,6 +12553,24 @@ function _lpRerenderAfterRestore() {
   }
 }
 
+// Atalhos do Windows/Linux (Ctrl) e do Mac (Cmd). Dentro de campos de texto vale o desfazer nativo do campo.
+(function() {
+  document.addEventListener('keydown', function(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = (e.key || '').toLowerCase();
+    const isZ = k === 'z' || e.code === 'KeyZ', isY = k === 'y' || e.code === 'KeyY';
+    if (!isZ && !isY) return;
+    const a = document.activeElement;
+    if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) {
+      const ty = (a.type || '').toLowerCase();
+      if (a.tagName !== 'INPUT' || !/^(button|checkbox|radio|range|submit|reset|color|file)$/.test(ty)) return;
+    }
+    if (document.getElementById('hc-map') && document.getElementById('hc-map').classList.contains('open')) return;
+    e.preventDefault();
+    if (isY || (isZ && e.shiftKey)) redoLastAction(); else undoLastAction();
+  });
+})();
+
 function undoLastAction() {
   try {
     const left = window._lpStep('undo', _lpRerenderAfterRestore);
@@ -12570,8 +12625,9 @@ function _updateUndoBtn() {
     b.style.opacity  = (b === railRedoBtn) ? '' : (hasRedo ? '1' : '0.4');
     b.style.cursor   = hasRedo ? 'pointer' : 'not-allowed';
     b.title = hasRedo
-      ? `Refazer (${redoDepth} passo${redoDepth > 1 ? 's' : ''} disponível${redoDepth > 1 ? 'is' : ''})`
+      ? `Refazer (Ctrl+Y) — ${redoDepth} passo${redoDepth > 1 ? 's' : ''} disponíve${redoDepth > 1 ? 'is' : 'l'}`
       : 'Nenhuma ação para refazer';
+    b.setAttribute('aria-disabled', hasRedo ? 'false' : 'true');
   });
   [railBtn].forEach(b => {
     if (!b) return;
@@ -12579,8 +12635,9 @@ function _updateUndoBtn() {
     b.style.opacity = (b === railBtn) ? '' : (hasUndo ? '1' : '0.4');
     b.style.cursor  = hasUndo ? 'pointer' : 'not-allowed';
     b.title = hasUndo
-      ? `Desfazer (${depth} passo${depth > 1 ? 's' : ''} disponível${depth > 1 ? 'is' : ''})`
+      ? `Desfazer (Ctrl+Z) — ${depth} passo${depth > 1 ? 's' : ''} disponíve${depth > 1 ? 'is' : 'l'}`
       : 'Nenhuma ação para desfazer';
+    b.setAttribute('aria-disabled', hasUndo ? 'false' : 'true');
     if (b.id === 'icon-rail-undo-btn') {
       let badge = b.querySelector('.undo-depth-badge');
       if (hasUndo && depth > 1) {
@@ -21362,8 +21419,8 @@ setInterval(function() {
       var m = mk('marker', { id: 'hm-ar-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);
       mk('path', { d: 'M0,0 L10,5 L0,10 z', fill: ETYPES[k].c }, m);
     });
-    mk('rect', { id: 'hm-bg', x: -5000, y: -5000, width: 10000, height: 10000, fill: '#fff' }, svg);
-    mk('rect', { x: -5000, y: -5000, width: 10000, height: 10000, fill: 'url(#hm-dots)' }, svg);
+    mk('rect', { id: 'hm-bg', x: 0, y: 0, width: '100%', height: '100%', fill: '#fff' }, svg);
+    mk('rect', { x: 0, y: 0, width: '100%', height: '100%', fill: 'url(#hm-dots)' }, svg);
     vpG = mk('g', { id: 'hm-vp' }, svg);
     drawAll();
     bindPointer();
@@ -21714,16 +21771,29 @@ setInterval(function() {
     vp.k = nk; vp.x = sx - wx * nk; vp.y = sy - wy * nk; applyVp();
   }
   function bindPointer() {
-    var ptrs = {}, drag = null, pinch = null, moved = 0, downId = null;
+    var ptrs = {}, drag = null, pinch = null, moved = 0, downId = null, raf = 0;
     function arr() { return Object.keys(ptrs).map(function(k) { return ptrs[k]; }); }
-    function local(e) { var r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function local(e) { var r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: e.pointerType }; }
+    // aplica o transform no máximo 1x por quadro (a roda/pinça do Windows dispara dezenas de eventos por quadro)
+    var pend = false;
+    function schedule() { if (pend) return; pend = true; (window.requestAnimationFrame || function(f) { return setTimeout(f, 16); })(function() { pend = false; applyVp(); }); }
+    function reset() {   // limpa qualquer estado preso (ponteiro perdido, menu de contexto, troca de janela…)
+      ptrs = {}; drag = null; pinch = null; moved = 0; downId = null;
+      svg.style.cursor = '';
+    }
     svg.addEventListener('pointerdown', function(e) {
+      if (e.pointerType === 'mouse') {
+        if (e.button !== 0) return;                       // botão direito/meio não arrasta (o menu de contexto engolia o "soltar" e travava o mapa)
+        Object.keys(ptrs).forEach(function(k) { if (ptrs[k].t === 'mouse') delete ptrs[k]; });   // só existe 1 mouse: descarta resto de arraste anterior
+        if (!Object.keys(ptrs).length) { drag = null; pinch = null; }
+      }
       try { svg.setPointerCapture(e.pointerId); } catch (x) {}
       ptrs[e.pointerId] = local(e);
       var n = Object.keys(ptrs).length;
       if (n === 1) {
         var t = e.target.closest ? e.target.closest('.hc-n') : null; downId = t ? t.getAttribute('data-id') : null;
-        drag = { x: ptrs[e.pointerId].x, y: ptrs[e.pointerId].y, vx: vp.x, vy: vp.y }; moved = 0;
+        drag = { x: ptrs[e.pointerId].x, y: ptrs[e.pointerId].y, vx: vp.x, vy: vp.y }; moved = 0; pinch = null;
+        if (e.pointerType === 'mouse') svg.style.cursor = 'grabbing';
       } else if (n === 2) {
         var p = arr(); pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, k: vp.k, wx: ((p[0].x + p[1].x) / 2 - vp.x) / vp.k, wy: ((p[0].y + p[1].y) / 2 - vp.y) / vp.k };
         drag = null; moved = 99;
@@ -21731,30 +21801,60 @@ setInterval(function() {
     });
     svg.addEventListener('pointermove', function(e) {
       if (!ptrs[e.pointerId]) return;
+      // mouse que já soltou o botão fora da janela/sem evento: encerra o arraste em vez de ficar "grudado"
+      if (e.pointerType === 'mouse' && e.buttons === 0) { reset(); return; }
       ptrs[e.pointerId] = local(e);
       var p = arr();
       if (pinch && p.length >= 2) {
         var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, cx = (p[0].x + p[1].x) / 2, cy = (p[0].y + p[1].y) / 2;
-        vp.k = Math.max(0.12, Math.min(3, pinch.k * d / pinch.d)); vp.x = cx - pinch.wx * vp.k; vp.y = cy - pinch.wy * vp.k; applyVp();
+        vp.k = Math.max(0.12, Math.min(3, pinch.k * d / pinch.d)); vp.x = cx - pinch.wx * vp.k; vp.y = cy - pinch.wy * vp.k; schedule();
       } else if (drag) {
         var q = ptrs[e.pointerId], dx = q.x - drag.x, dy = q.y - drag.y;
         moved = Math.max(moved, Math.hypot(dx, dy));
-        if (moved > 6) { vp.x = drag.vx + dx; vp.y = drag.vy + dy; applyVp(); }
+        if (moved > 6) { vp.x = drag.vx + dx; vp.y = drag.vy + dy; schedule(); }
       }
     });
     function up(e) {
       if (!ptrs[e.pointerId]) return;
+      try { svg.releasePointerCapture(e.pointerId); } catch (x) {}
       delete ptrs[e.pointerId];
       var n = Object.keys(ptrs).length;
       if (n === 0) {
         if (drag && moved <= 6 && e.type === 'pointerup') { if (downId) selectNode(downId, false); else deselect(); }
-        drag = null; pinch = null;
+        drag = null; pinch = null; svg.style.cursor = '';
       } else if (n === 1) {
         var q = arr()[0]; pinch = null; drag = { x: q.x, y: q.y, vx: vp.x, vy: vp.y }; moved = 99;
       }
     }
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
-    svg.addEventListener('wheel', function(e) { e.preventDefault(); var r = svg.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    svg.addEventListener('lostpointercapture', up);       // captura perdida (alt-tab, menu do Windows…) = solta
+    svg.addEventListener('contextmenu', function(e) { e.preventDefault(); reset(); });
+    window.addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', function() { if (document.hidden) reset(); });
+    // segurança extra: botão solto em qualquer lugar da página encerra o arraste do mouse
+    window.addEventListener('pointerup', function(e) { if (e.pointerType === 'mouse' && ptrs[e.pointerId]) up(e); }, true);
+
+    // Roda do mouse e pinça do touchpad. No Windows a pinça do touchpad chega como "wheel" com ctrlKey=true e deltas
+    // minúsculos (1–10 px); a roda comum chega em passos de 100 px (ou em linhas, no Firefox). Antes os dois usavam o mesmo
+    // fator, então a pinça quase não zoomava e a roda dava saltos bruscos.
+    svg.addEventListener('wheel', function(e) {
+      e.preventDefault();
+      var dy = e.deltaY, dx = e.deltaX;
+      if (e.deltaMode === 1) { dy *= 16; dx *= 16; } else if (e.deltaMode === 2) { dy *= 400; dx *= 400; }
+      var r = svg.getBoundingClientRect();
+      if (e.ctrlKey) {                                    // pinça do touchpad (ou Ctrl + roda)
+        dy = Math.max(-60, Math.min(60, dy));
+        zoomAt(Math.exp(-dy * 0.012), e.clientX - r.left, e.clientY - r.top);
+      } else if (e.shiftKey || (dx !== 0 && Math.abs(dx) > Math.abs(dy))) {   // Shift+roda ou rolagem lateral: move o mapa
+        vp.x -= (e.shiftKey && !dx ? dy : dx); applyVp();
+      } else {                                            // roda do mouse: zoom suave, sem saltos
+        dy = Math.max(-120, Math.min(120, dy));
+        zoomAt(Math.exp(-dy * 0.0016), e.clientX - r.left, e.clientY - r.top);
+      }
+    }, { passive: false });
+    // Safari/WebKit (gestos nativos de pinça): evita o zoom da página por cima do mapa
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(g) { svg.addEventListener(g, function(e) { e.preventDefault(); }); });
+    window._hcMapReset = reset;
   }
 
   function link(id) {
@@ -21803,6 +21903,7 @@ setInterval(function() {
   function openMap(id) {
     if (!mapOv) buildDom();
     mapOv.classList.add('open'); document.body.style.overflow = 'hidden';
+    if (window._hcMapReset) window._hcMapReset();
     closePanels();
     deselect();
     if (id && byId[id] && !byId[id].zone) { fitView(); selectNode(id, true); }
