@@ -198,7 +198,7 @@
     el.id = 'lpx-lock';
     el.style.cssText = 'position:fixed;inset:0;background:' + LOCK_BG + ';color:#e8eef5;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:1.2rem;z-index:99999;overflow:auto';
     var lk = 'display:block;margin:.7rem;color:#bfae88;font-size:.85rem;cursor:pointer';
-    el.innerHTML = '<style>#lpx-lock::before{content:"";position:fixed;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2764%27%20height%3D%2764%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cpath%20d%3D%27M32%200%2064%2032%2032%2064%200%2032Z%27%20fill%3D%27none%27%20stroke%3D%27%23d4b06a%27%20stroke-opacity%3D%27.10%27%2F%3E%3Cpath%20d%3D%27M32%2015%2049%2032%2032%2049%2015%2032Z%27%20fill%3D%27none%27%20stroke%3D%27%23d4b06a%27%20stroke-opacity%3D%27.06%27%2F%3E%3C%2Fsvg%3E") center top/64px 64px;-webkit-mask-image:radial-gradient(75% 60% at 50% 24%,#000 0%,transparent 100%);mask-image:radial-gradient(75% 60% at 50% 24%,#000 0%,transparent 100%)}#lpx-lock::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(90% 60% at 50% 112%,rgba(0,0,0,.7),transparent 70%)}.lx-wrap{position:relative;z-index:1;width:100%;max-width:340px;text-align:center;animation:lxIn .6s ease both}@keyframes lxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.lx-wrap{animation:none}}.lx-mark{position:relative;width:104px;height:104px;margin:0 auto 1.7rem}.lx-mark::before{content:"";position:absolute;inset:-16px;border:1px solid rgba(214,181,121,.16);border-radius:30px;transform:rotate(45deg)}#lx-logo{position:relative;display:block;width:100%;height:100%;object-fit:cover;border-radius:26px;border:1px solid rgba(214,181,121,.4);box-shadow:0 0 0 5px rgba(214,181,121,.05),0 20px 48px rgba(0,0,0,.65),0 0 64px rgba(214,181,121,.16);opacity:0;transition:opacity .5s}.lx-title{margin:0 0 1.6rem;font:500 1.7rem/1.1 \'Playfair Display\',Georgia,serif;letter-spacing:.02em;color:#ecd9b8}#lpx-lock input{background:rgba(255,255,255,.035)!important;border:1px solid rgba(214,181,121,.22)!important;border-radius:12px!important;color:#f3eee3!important;padding-top:.8rem!important;padding-bottom:.8rem!important;padding-left:.95rem!important;transition:border-color .2s,box-shadow .2s}#lpx-lock input:focus{outline:none;border-color:rgba(214,181,121,.7)!important;box-shadow:0 0 0 3px rgba(214,181,121,.12)}#lpx-lock input::placeholder{color:#7d766a}#lpx-lock button{border-radius:12px!important}#lx-in,#lx-rc{background:linear-gradient(135deg,#e6cb94,#b8924a)!important;color:#1a1408!important;border:0!important;font-weight:600}#lx-bio{background:transparent!important;border:1px solid rgba(214,181,121,.3)!important;color:#e6cda9!important}#lpx-lock a{transition:color .2s}#lpx-lock a:hover{color:#ecd9b8}#lx-rs{color:#7a7467!important}#lx-eye{color:#b9ab8c!important}</style><div class="lx-wrap"><div class="lx-mark"><img id="lx-logo" alt="Life Project"></div><h2 class="lx-title">Life Project</h2>' +
+    el.innerHTML = '<style>#lpx-lock::before{content:"";position:fixed;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2764%27%20height%3D%2764%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cpath%20d%3D%27M32%200%2064%2032%2032%2064%200%2032Z%27%20fill%3D%27none%27%20stroke%3D%27%23d4b06a%27%20stroke-opacity%3D%27.10%27%2F%3E%3Cpath%20d%3D%27M32%2015%2049%2032%2032%2049%2015%2032Z%27%20fill%3D%27none%27%20stroke%3D%27%23d4b06a%27%20stroke-opacity%3D%27.06%27%2F%3E%3C%2Fsvg%3E") center top/64px 64px;-webkit-mask-image:radial-gradient(75% 60% at 50% 24%,#000 0%,transparent 100%);mask-image:radial-gradient(75% 60% at 50% 24%,#000 0%,transparent 100%)}#lpx-lock::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(90% 60% at 50% 112%,rgba(0,0,0,.7),transparent 70%)}.lx-wrap{position:relative;z-index:1;width:100%;max-width:340px;text-align:center;animation:lxIn .6s ease both}@keyframes lxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.lx-wrap{animation:none}}.lx-mark{position:relative;width:104px;height:104px;margin:0 auto 1.7rem}.lx-mark::before{content:"";position:absolute;inset:-16px;border:1px solid rgba(214,181,121,.16);border-radius:30px;transform:rotate(45deg)}#lx-logo{position:relative;display:block;width:100%;height:100%;object-fit:cover;border-radius:26px;border:1px solid rgba(214,181,121,.4);box-shadow:0 0 0 5px rgba(214,181,121,.05),0 20px 48px rgba(0,0,0,.65),0 0 64px rgba(214,181,121,.16);opacity:0;transition:opacity .5s}.lx-title{margin:0 0 1.6rem;font:500 1.7rem/1.1 \'Playfair Display\',Georgia,serif;letter-spacing:.02em;color:#ecd9b8}#lpx-lock input{background:rgba(255,255,255,.035)!important;border:1px solid rgba(214,181,121,.22)!important;border-radius:12px!important;color:#f3eee3!important;padding-top:.8rem!important;padding-bottom:.8rem!important;padding-left:.95rem!important;transition:border-color .2s,box-shadow .2s}#lpx-lock input:focus{outline:none;border-color:rgba(214,181,121,.7)!important;box-shadow:0 0 0 3px rgba(214,181,121,.12)}#lpx-lock input::placeholder{color:#7d766a}#lpx-lock button{border-radius:12px!important}#lx-in,#lx-rc{background:linear-gradient(135deg,#e6cb94,#b8924a)!important;color:#1a1408!important;border:0!important;font-weight:600}#lx-bio{background:transparent!important;border:1px solid rgba(214,181,121,.3)!important;color:#e6cda9!important}#lpx-lock a{transition:color .2s}#lpx-lock a:hover{color:#ecd9b8}#lx-eye{color:#b9ab8c!important}</style><div class="lx-wrap"><div class="lx-mark"><img id="lx-logo" alt="Life Project"></div><h2 class="lx-title">Life Project</h2>' +
       '<div id="lx-a"><div style="position:relative;margin:.35rem 0"><input id="lx-pw" type="password" placeholder="Senha" autocomplete="current-password" style="' + INP + ';margin:0;padding-right:3rem"><button id="lx-eye" type="button" aria-label="Mostrar senha" style="position:absolute;right:.3rem;top:50%;transform:translateY(-50%);background:none;border:0;color:#9fb0c3;padding:.45rem;cursor:pointer;line-height:0">' + EYE + '</button></div><button id="lx-in" style="' + BTN + ';background:#1f6f5c">Entrar</button>' +
       (meta.bio ? '<button id="lx-bio" style="' + BTN + '">👆 Usar biometria</button>' : '') + '<a id="lx-fg" style="' + lk + '">Esqueci a senha</a></div>' +
       '<div id="lx-r" style="display:none"><div id="lx-s1"><p style="font-size:.85rem;color:#9fb0c3">Enviaremos um código de verificação para a conta Google cadastrada' + (meta.rec ? ' (' + esc(meta.rec.email) + ')' : '') + '.</p>' +
@@ -5206,19 +5206,19 @@ lpAplicarLogo();
   <div class="orc-kpi-strip">
     <div class="orc-kpi green">
       <div class="orc-kpi-label">Renda Real</div>
-      <div class="orc-kpi-val" id="orc-kpi-renda">R$ 0</div>
+      <div class="orc-kpi-val" id="orc-kpi-renda">R$ 0,00</div>
     </div>
     <div class="orc-kpi red">
       <div class="orc-kpi-label">Despesa Real</div>
-      <div class="orc-kpi-val" id="orc-kpi-despesa">R$ 0</div>
+      <div class="orc-kpi-val" id="orc-kpi-despesa">R$ 0,00</div>
     </div>
     <div class="orc-kpi gold">
       <div class="orc-kpi-label">Caixinha Real</div>
-      <div class="orc-kpi-val" id="orc-kpi-caixinha">R$ 0</div>
+      <div class="orc-kpi-val" id="orc-kpi-caixinha">R$ 0,00</div>
     </div>
     <div class="orc-kpi blue">
       <div class="orc-kpi-label">Saldo do Mês</div>
-      <div class="orc-kpi-val" id="orc-kpi-saldo">R$ 0</div>
+      <div class="orc-kpi-val" id="orc-kpi-saldo">R$ 0,00</div>
     </div>
     <div class="orc-kpi gold">
       <div class="orc-kpi-label">Taxa de Poupança</div>
@@ -5660,7 +5660,7 @@ lpAplicarLogo();
       <label class="cmp-f-cat">Categoria<select id="cmp-f-cat"></select></label>
       <label>Qtd.<input id="cmp-f-qtd" type="number" min="1" step="1" value="1"></label>
       <label>Un.<input id="cmp-f-un" type="text" maxlength="10" value="un"></label>
-      <label>Preço unit. (R$)<input id="cmp-f-preco" type="number" min="0" step="0.01" placeholder="0,00" onkeydown="if(event.key==='Enter')cmpSalvar()"></label>
+      <label>Preço unit. (R$)<input id="cmp-f-preco" type="number" data-money min="0" step="0.01" placeholder="0,00" onkeydown="if(event.key==='Enter')cmpSalvar()"></label>
       <label class="cmp-f-data" title="O item vira uma linha de Despesa (com o nome dele) no Planejado do Orçamento Mensal, no mês desta data">Data prevista<input id="cmp-f-data" type="date"></label>
       <label class="cmp-f-tipo">Tipo<select id="cmp-f-tipo">
         <option value="necessidade">🧱 Necessidade</option>
@@ -5716,7 +5716,7 @@ lpAplicarLogo();
     <div class="ctrl-row">
       <div class="ctrl-group">
         <span class="ctrl-label">Patrimônio Inicial (R$)</span>
-        <input class="ctrl-input" type="number" id="in-inicial" value="10000" min="0" step="1000">
+        <input class="ctrl-input" type="number" data-money id="in-inicial" value="10000" min="0" step="1000">
       </div>
       <div class="ctrl-group">
         <span class="ctrl-label">Idade Inicial (anos)</span>
@@ -5732,7 +5732,7 @@ lpAplicarLogo();
       </div>
       <div class="ctrl-group">
         <span class="ctrl-label">Custo de Vida (R$/mês)</span>
-        <input class="ctrl-input" type="number" id="in-custo" value="400" min="50" step="50">
+        <input class="ctrl-input" type="number" data-money id="in-custo" value="400" min="50" step="50">
       </div>
       <div class="ctrl-group">
         <span class="ctrl-label">Anos de Projeção</span>
@@ -5750,7 +5750,7 @@ lpAplicarLogo();
     <div class="ctrl-row">
       <div class="ctrl-group">
         <span class="ctrl-label">Salário Mensal (R$)</span>
-        <input class="ctrl-input" type="number" id="salario-val-input" value="0" min="0" step="50">
+        <input class="ctrl-input" type="number" data-money id="salario-val-input" value="0" min="0" step="50">
       </div>
       <button class="ctrl-btn" onclick="applySalarioAnual()">✓ APLICAR AO ANO</button>
       <span class="ctrl-note" id="salario-apply-info">Selecione um ano acima</span>
@@ -5765,7 +5765,7 @@ lpAplicarLogo();
     <div class="ctrl-row">
       <div class="ctrl-group">
         <span class="ctrl-label">Aporte Mensal (R$)</span>
-        <input class="ctrl-input" type="number" id="anual-val-input" value="1000" min="0" step="50">
+        <input class="ctrl-input" type="number" data-money id="anual-val-input" value="1000" min="0" step="50">
       </div>
       <button class="ctrl-btn" onclick="applyAporteAnual()">✓ APLICAR AO ANO</button>
       <span class="ctrl-note" id="aportes-apply-info">Selecione um ano acima</span>
@@ -5809,7 +5809,7 @@ lpAplicarLogo();
       </div>
       <div class="ctrl-group">
         <span class="ctrl-label">Valor (R$)</span>
-        <input class="ctrl-input" type="number" id="ev-valor" value="15000" min="0" step="1000">
+        <input class="ctrl-input" type="number" data-money id="ev-valor" value="15000" min="0" step="1000">
       </div>
       <div class="ctrl-group" style="min-width:180px;">
         <span class="ctrl-label">Descrição</span>
@@ -5932,7 +5932,7 @@ lpAplicarLogo();
       <div style="font-size:0.6rem;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.6rem;">Adicionar Objetivo</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.6rem;align-items:end;">
         <div class="ctrl-group"><span class="ctrl-label">Nome do Objetivo</span><input class="ctrl-input wide" type="text" id="obj-nome" value="Reserva de emergência" placeholder="Ex: Moto, Viagem..."></div>
-        <div class="ctrl-group"><span class="ctrl-label">Valor Alvo (R$)</span><input class="ctrl-input" type="number" id="obj-alvo" value="15000" min="100" step="500"></div>
+        <div class="ctrl-group"><span class="ctrl-label">Valor Alvo (R$)</span><input class="ctrl-input" type="number" data-money id="obj-alvo" value="15000" min="100" step="500"></div>
         <div class="ctrl-group"><span class="ctrl-label">Prioridade</span>
           <select class="ctrl-input" id="obj-prio">
             <option value="alta">🔴 Alta</option><option value="media" selected>🟡 Média</option><option value="baixa">🟢 Baixa</option>
@@ -6046,7 +6046,7 @@ lpAplicarLogo();
         </div>
         <div class="fo-field">
           <label class="fo-label">Valor retirado do caixa <span>(R$)</span></label>
-          <input class="fo-input" id="fo-valor" type="number" min="0" step="0.01" placeholder="0,00" oninput="foCalc()">
+          <input class="fo-input" id="fo-valor" type="number" data-money min="0" step="0.01" placeholder="0,00" oninput="foCalc()">
         </div>
         <div class="fo-field">
           <label class="fo-label">Data da retirada</label>
@@ -7530,8 +7530,8 @@ function renderEventsList() {
     const valClass = ev.tipo === 'saida' ? 'neg' : ev.tipo === 'entrada' ? 'pos' : 'aport';
     const valPrefix = ev.tipo === 'saida' ? '−' : ev.tipo === 'entrada' ? '+' : '→';
     const fmtVal = ev.tipo === 'aporte'
-      ? `R$ ${ev.valor.toLocaleString('pt-BR')}/mês`
-      : `${valPrefix} R$ ${ev.valor.toLocaleString('pt-BR')}`;
+      ? `R$ ${ev.valor.toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2})}/mês`
+      : `${valPrefix} R$ ${ev.valor.toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2})}`;
     return `<div class="event-row" data-tipo="${ev.tipo}">
       <span class="event-tag ${tagClass}">${tagLabel}</span>
       <span class="event-desc">${escHtml(ev.desc)}</span>
@@ -7638,7 +7638,7 @@ function renderScenarioCompare() {
   }
 
   const nomVal = targetRow.patrimonio;
-  const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
 
   
 
@@ -7688,7 +7688,7 @@ function buildAportesGrid() {
     const btn = document.createElement('button');
     btn.className = 'aporte-year-btn';
     btn.id = `ayr-btn-${y}`;
-    btn.innerHTML = `ANO ${y+1}<span class="yr-val" id="ayr-val-${y}">R$ ${Math.round(aportesPorAno[y]||0).toLocaleString('pt-BR')}</span>`;
+    btn.innerHTML = `ANO ${y+1}<span class="yr-val" id="ayr-val-${y}">R$ ${(Number(aportesPorAno[y]||0)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2})}</span>`;
     btn.addEventListener('click', () => selectYear(y));
     container.appendChild(btn);
   }
@@ -7715,10 +7715,10 @@ function applyAporteAnual() {
     aportesPorMes[m] = null;
   }
   const lbl = document.getElementById(`ayr-val-${selectedYearIdx}`);
-  if (lbl) lbl.textContent = 'R$ ' + Math.round(val).toLocaleString('pt-BR');
+  if (lbl) lbl.textContent = 'R$ ' + (Number(val)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const info = document.getElementById('aportes-apply-info');
   info.style.color = 'var(--green)';
-  info.textContent = `✓ R$ ${val.toLocaleString('pt-BR')}/mês aplicado ao Ano ${selectedYearIdx+1}`;
+  info.textContent = `✓ R$ ${val.toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2})}/mês aplicado ao Ano ${selectedYearIdx+1}`;
   setTimeout(()=>{ info.style.color=''; info.textContent=`Ano ${selectedYearIdx+1} selecionado`; }, 2000);
   _SFX.action();
   recalcAll();
@@ -7728,7 +7728,7 @@ function _syncAportesGridLabels() {
   const anos = getAnos();
   for (let y = 0; y < anos; y++) {
     const lbl = document.getElementById(`ayr-val-${y}`);
-    if (lbl) lbl.textContent = 'R$ ' + Math.round(aportesPorAno[y]||0).toLocaleString('pt-BR');
+    if (lbl) lbl.textContent = 'R$ ' + (Number(aportesPorAno[y]||0)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   }
 }
 
@@ -7743,7 +7743,7 @@ function buildSalarioGrid() {
     btn.className = 'aporte-year-btn';
     btn.id = `syr-btn-${y}`;
     const val = salarioPorAno[y] || 0;
-    btn.innerHTML = `ANO ${y+1}<span class="yr-val" id="syr-val-${y}">${val > 0 ? 'R$ ' + Math.round(val).toLocaleString('pt-BR') : '—'}</span>`;
+    btn.innerHTML = `ANO ${y+1}<span class="yr-val" id="syr-val-${y}">${val > 0 ? 'R$ ' + (Number(val)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}</span>`;
     btn.addEventListener('click', () => selectSalarioYear(y));
     container.appendChild(btn);
   }
@@ -7765,11 +7765,11 @@ function applySalarioAnual() {
   const val = parseFloat(document.getElementById('salario-val-input').value) || 0;
   salarioPorAno[selectedSalarioYearIdx] = val;
   const lbl = document.getElementById(`syr-val-${selectedSalarioYearIdx}`);
-  if (lbl) lbl.textContent = val > 0 ? 'R$ ' + Math.round(val).toLocaleString('pt-BR') : '—';
+  if (lbl) lbl.textContent = val > 0 ? 'R$ ' + (Number(val)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
   const info = document.getElementById('salario-apply-info');
   info.style.color = 'var(--green)';
   info.textContent = val > 0
-    ? `✓ R$ ${Math.round(val).toLocaleString('pt-BR')}/mês aplicado ao Ano ${selectedSalarioYearIdx+1}`
+    ? `✓ R$ ${(Number(val)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2})}/mês aplicado ao Ano ${selectedSalarioYearIdx+1}`
     : `✓ Ano ${selectedSalarioYearIdx+1} voltará ao dado automático`;
   setTimeout(()=>{ info.style.color=''; info.textContent=`Ano ${selectedSalarioYearIdx+1} selecionado`; }, 2000);
   _SFX.action();
@@ -8189,7 +8189,7 @@ function updateFreedomMeter(data) {
   if (!data.length) return;
   const custo = getCusto();
   const inicial = getInicial();
-  const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
 
   
 
@@ -8474,7 +8474,7 @@ function updateCurrentDataPanel(data) {
 
   if (emptyMsg) emptyMsg.style.display = 'none';
   const last = checkedRows[checkedRows.length - 1];
-  const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const custo = getCusto();
 
   
@@ -8524,7 +8524,7 @@ function updateCurrentDataPanel(data) {
 function buildPortfolioSummary(last, checkedRows, custo) {
   const el = document.getElementById('portfolio-summary-text');
   if (!el) return;
-  const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const blended = getBlendedTaxaAA();
   if (typeof ativosHistSync === 'function') ativosHistSync();
 
@@ -8593,7 +8593,7 @@ function renderTable() {
   // ── pré-computações compartilhadas ──────────────────────────────────────────
   const tbody    = document.getElementById('tbody');
   const maxPat   = calcData[calcData.length - 1].patrimonio;
-  const fmt      = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt      = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const blendedAA = getBlendedTaxaAA();
   const PRIO_COLOR = { alta: '#f05252', media: '#ffd166', baixa: '#10d98e' };
 
@@ -8776,7 +8776,7 @@ function renderTable() {
          ${row.msLabel ? `<div class="milestone-tag">${row.msLabel}</div>` : ''}
          ${goalHitMap[idx] ? goalHitMap[idx].map(g=>`<div class="goal-milestone-tag reached-tag" title="Clique para ver detalhes do objetivo" style="cursor:pointer;" onclick="openGoalModal(${g.id})"><span class="goal-prio-dot" style="background:${PRIO_COLOR[g.prio]}"></span>🎯 ${escHtml(g.nome)}</div>`).join('') : ''}
          ${comprasTagsHtml}
-         ${hasEvent ? row.eventoLabels.map(e=>{return`<div class="event-tag-inline ${e.tipo} clickable" style="background:${e.tipo==='saida'?'rgba(248,113,113,0.15)':e.tipo==='entrada'?'rgba(62,207,142,0.15)':'rgba(74,158,255,0.15)'};color:${e.tipo==='saida'?'var(--red)':e.tipo==='entrada'?'var(--green)':'var(--blue)'}" title="Clique para ver detalhes do evento" onclick="openEventModal(${escJsArg(e.desc)})">${e.tipo==='saida'?'💸':'💰'} ${escHtml(e.desc)}: R$ ${Math.round(e.val).toLocaleString('pt-BR')}</div>`;}).join('') : ''}
+         ${hasEvent ? row.eventoLabels.map(e=>{return`<div class="event-tag-inline ${e.tipo} clickable" style="background:${e.tipo==='saida'?'rgba(248,113,113,0.15)':e.tipo==='entrada'?'rgba(62,207,142,0.15)':'rgba(74,158,255,0.15)'};color:${e.tipo==='saida'?'var(--red)':e.tipo==='entrada'?'var(--green)':'var(--blue)'}" title="Clique para ver detalhes do evento" onclick="openEventModal(${escJsArg(e.desc)})">${e.tipo==='saida'?'💸':'💰'} ${escHtml(e.desc)}: R$ ${(Number(e.val)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2})}</div>`;}).join('') : ''}
          </div>`
       : `<div class="month-badge" style="font-size:0.8rem">${row.age}</div>
          <div><div class="month-label">Ano ${row.yearNum} · ${row.age} anos</div>
@@ -8813,11 +8813,11 @@ function renderTable() {
       const style = hasOrcData
         ? 'color:var(--green);width:80px;border-color:rgba(16,217,142,0.4);background:rgba(16,217,142,0.06);'
         : 'color:var(--green);width:80px;';
-      return `<input class="aporte-input salario-input${hasOrcData?' orc-linked':''}" type="number" data-idx="${idx}" data-yearnum="${row.yearNum}" value="${salVal}" min="0" step="50" title="${title}" style="${style}">`;
+      return `<input class="aporte-input salario-input${hasOrcData?' orc-linked':''}" type="number" data-money data-idx="${idx}" data-yearnum="${row.yearNum}" value="${salVal}" min="0" step="50" title="${title}" style="${style}">`;
     })();
 
     // Aporte — input editável (override por mês)
-    const aporteCellHtml = `<input class="aporte-input${hasMonthOverride?' overridden':''}${row.isRealizado?' ap-invalidated':''}" type="number" data-idx="${idx}" data-apbase="${Math.round(row.aporte)}" value="${Math.round(row.aporte)}" min="0" step="50" title="${row.isRealizado?'Aporte Planejado ignorado neste mês: Aporte Realizado está preenchido (≠ 0) e passou a ser a base de cálculo.':(hasMonthOverride?'Aporte individual (≠ base do ano)':'Aporte planejado — base do ano ou override mensal/evento. Edite para sobrescrever este mês.')}">`;
+    const aporteCellHtml = `<input class="aporte-input${hasMonthOverride?' overridden':''}${row.isRealizado?' ap-invalidated':''}" type="number" data-money data-idx="${idx}" data-apbase="${Math.round(row.aporte)}" value="${Math.round(row.aporte)}" min="0" step="50" title="${row.isRealizado?'Aporte Planejado ignorado neste mês: Aporte Realizado está preenchido (≠ 0) e passou a ser a base de cálculo.':(hasMonthOverride?'Aporte individual (≠ base do ano)':'Aporte planejado — base do ano ou override mensal/evento. Edite para sobrescrever este mês.')}">`;
 
     // Aporte Realizado — recebe automaticamente sobras do orçamento (mês seguinte) + acompanhamento
     // de investimentos (mês do lançamento); pode ser sobrescrito manualmente mês a mês.
@@ -8827,7 +8827,7 @@ function renderTable() {
     const aporteRVal        = aporteRHasManual ? aporteRManualRaw : (row.aporteRealizado || 0);
     const aporteRIsAuto     = !!row.aporteRealizadoAuto;
     const aporteRStyle      = aporteRIsAuto ? 'color:var(--blue2);border-color:rgba(79,142,247,0.4);background:rgba(79,142,247,0.06);' : '';
-    const aporteRealizadoCellHtml = `<input class="aporte-input aporte-realizado-input${aporteRIsAuto?' orc-linked':''}" type="number" data-idx="${idx}" value="${Math.round(aporteRVal)}" min="0" step="50" style="${aporteRStyle}" title="${aporteRIsAuto?'Valor automático: sobras do orçamento (mês anterior) + entradas do acompanhamento de investimentos (mês do lançamento). Edite para sobrescrever.':'Aporte realmente aportado neste mês. Quando > 0, substitui o Aporte Planejado como base de cálculo.'}">`;
+    const aporteRealizadoCellHtml = `<input class="aporte-input aporte-realizado-input${aporteRIsAuto?' orc-linked':''}" type="number" data-money data-idx="${idx}" value="${Math.round(aporteRVal)}" min="0" step="50" style="${aporteRStyle}" title="${aporteRIsAuto?'Valor automático: sobras do orçamento (mês anterior) + entradas do acompanhamento de investimentos (mês do lançamento). Edite para sobrescrever.':'Aporte realmente aportado neste mês. Quando > 0, substitui o Aporte Planejado como base de cálculo.'}">`;
 
     // Sobras — input editável vinculado ao orçamento (override por mês)
     const sobrasCellHtml = _getOrcSobrasInputForRow(row, idx);
@@ -9168,7 +9168,7 @@ function _getOrcSobrasInputForRow(row, idx) {
       ? 'Sobra editada manualmente — será somada ao aporte. Apague para voltar ao automático.'
       : (isEmpty ? 'Sem dados de orçamento para este mês — edite para definir sobra manualmente.' : 'Saldo do Mês real da aba Orçamento (Renda Real − Despesa Real) — clique para editar e fixar um valor.');
 
-    return `<input class="${cls}" type="number" step="50"
+    return `<input class="${cls}" type="number" data-money step="50"
       data-idx="${idx}" data-meskey="${mesKey}" data-sobras="1"
       value="${isEmpty ? '' : Math.round(displayVal)}"
       placeholder="—"
@@ -9327,7 +9327,7 @@ function tbodyChange(e) {
           
 
           const lbl = document.getElementById(`syr-val-${yearIdx}`);
-          if (lbl) lbl.textContent = 'R$ ' + Math.round(val).toLocaleString('pt-BR');
+          if (lbl) lbl.textContent = 'R$ ' + (Number(val)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
         }
       }
     }
@@ -9397,7 +9397,7 @@ function drawArea(ctx,pts,colorTop,colorBot,bx,by) {
 }
 
 function fmtK(n) {
-  return 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
 }
 
 (function() {
@@ -9417,7 +9417,7 @@ function renderDashboards() {
   if (!calcData.length) return;
   // solta a largura fixa de todos os gráficos antes de medir, para o layout poder encolher ao reduzir a janela
   document.querySelectorAll('.dash-canvas').forEach(function(c) { c.style.width = '100%'; });
-  const fmt = n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+  const fmt = n=>'R$ '+(Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
 
   
 
@@ -9465,7 +9465,7 @@ function renderDashboards() {
     const it0 = _caixinhaDashItems().items;
     if (!it0.length) return {valid:false};
     const it = it0[Math.max(0, Math.min(it0.length - 1, Math.floor(nx * it0.length)))];
-    const brl = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+    const brl = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
     const col = it.val >= 0 ? '#3ecf8e' : '#f87171';
     return { valid:true, html:`
       <div style="color:${_caixinhaCorCat(it)};font-weight:700;margin-bottom:2px">${_escHtml(it.nome)}</div>
@@ -9478,7 +9478,7 @@ function renderDashboards() {
     const info = (typeof metasDashInfo === 'function') ? metasDashInfo() : null;
     if (!info || !info.g) return {valid:false};
     const {g,a,pv,taxa,ref} = info;
-    const brl = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+    const brl = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
     const pct = v => (a.alvo > 0 ? Math.min(100, v / a.alvo * 100) : 0).toFixed(1).replace('.', ',') + '%';
     if (a.n >= 1 && !a.atingida) {
       const k = Math.max(0, Math.min(a.n, Math.round(nx * a.n)));
@@ -9522,12 +9522,12 @@ function drawMetaAtualChart() {
     return;
   }
   const {g,a,pv,taxa} = info;
-  const brl = n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+  const brl = n=>'R$ '+(Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const prazo = a.st==='late' ? 'vencido, sem confirmação' : (a.n>0 ? a.n+(a.n===1?' mês':' meses') : 'encerrado');
   set('dash-meta-sub', 'Meta de '+g.ym.slice(5)+'/'+g.ym.slice(0,4)+(g.idade?' · '+g.idade+' anos':'')+' · prazo: '+prazo+' · patrimônio confirmado '+brl(pv));
   set('dash-meta-alvo', brl(a.alvo));
   set('dash-meta-pct', a.pct.toFixed(1).replace('.',',')+'%');
-  set('dash-meta-ap', a.ideal==null ? '—' : (a.ideal===0 ? 'R$ 0 (rendimentos)' : brl(Math.ceil(a.ideal))+(a.n>0?'/mês':' agora')));
+  set('dash-meta-ap', a.ideal==null ? '—' : (a.ideal===0 ? 'R$ 0,00 (rendimentos)' : brl(Math.ceil(a.ideal))+(a.n>0?'/mês':' agora')));
 
   const maxV=Math.max(a.alvo,pv)*1.05||1;
   ctx.font='500 '+F1+'px DM Mono,monospace';
@@ -9607,7 +9607,7 @@ function _caixinhaRgba(hex, a) {
 function drawCaixinhaChart() {
   const info = _caixinhaDashItems();
   const items = info.items;
-  const brl = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const brl = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const mm = /^(\d{4})-(\d{2})$/.exec(info.mesKey || '');
   const mesTxt = mm ? meses[+mm[2] - 1] + ' ' + mm[1] : (info.mesKey || '—');
@@ -9774,7 +9774,7 @@ function drawRendaChart(annual, checkedAnnual, hasChecked) {
     ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(168,184,204,0.25)';ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(pad.left,cy);ctx.lineTo(pad.left+cw,cy);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='rgba(168,184,204,0.35)';ctx.font='500 9px DM Mono,monospace';ctx.textAlign='left';
-    ctx.fillText('Custo de vida R$'+custo,pad.left+4,cy-4);
+    ctx.fillText('Custo de vida '+brl(custo),pad.left+4,cy-4);
   }
 
   const dimA = hasChecked ? '0.15' : '0.22';
@@ -10178,7 +10178,7 @@ document.addEventListener('touchstart', (e) => {
 })();
 
 function _attachAllChartInteractivity(annual, hasChecked, checkedAnnual) {
-  const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
 
   
 
@@ -10364,7 +10364,7 @@ function drawComposicaoChart(annual, checkedAnnual, hasChecked) {
     : annual[annual.length-1];
   if (refRow) {
     const totalInvest = refRow.totalAportado + inicial;
-    const fmtFull = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+    const fmtFull = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
     const labelSrc = hasChecked ? `Total investido (Ano ${refRow.yearNum}✓): ` : `Total investido (Ano ${refRow.yearNum}): `;
     ctx.font='500 8px DM Mono,monospace';
     ctx.fillStyle='rgba(74,158,255,0.75)';
@@ -10572,7 +10572,7 @@ function updateScenarioCards() {
   const nomMonths   = displayRow.month; 
 
   const fmt = n => {
-    return 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+    return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   };
   const scenarios = [
     { id: 'dsc-opt',    ipca: 3.5 },
@@ -10908,7 +10908,7 @@ function drawDrawdownChart(checkedData, hasChecked, lastCheckedIdx) {
   const peakDisplay = hasChecked && confirmedPeak > 0 ? confirmedPeak : peak;
   const ddDisplay = hasChecked && maxDDConfirmed < 0 ? maxDDConfirmed : maxDD;
   const ddMonDisplay = hasChecked ? ddMonthsConfirmed : ddMonths;
-  if (peakEl) peakEl.textContent = 'R$ ' + Math.round(peakDisplay).toLocaleString('pt-BR') + (hasChecked ? ' ✓' : '');
+  if (peakEl) peakEl.textContent = 'R$ ' + (Number(peakDisplay)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}) + (hasChecked ? ' ✓' : '');
   if (ddEl) ddEl.textContent = (ddDisplay * 100).toFixed(1) + '%' + (hasChecked ? ' ✓' : '');
   if (ddMonEl) ddMonEl.textContent = ddMonDisplay + ' meses' + (hasChecked ? ' ✓' : '');
 }
@@ -11079,7 +11079,7 @@ function renderGoalsSummaryStrip() {
     return;
   }
 
-  const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const prioOrder = { alta: 0, media: 1, baixa: 2 };
   const prioColor = { alta: 'var(--red)', media: 'var(--gold2)', baixa: 'var(--green)' };
   const prioLabel = { alta: '●', media: '●', baixa: '●' };
@@ -11164,7 +11164,7 @@ function openCompraModal(id, mesKey) {
 
 function buildCompraModalContent(itens, mk, isSingle, totalMes) {
   const fmt = n => 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const fmtShort = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmtShort = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const dataBR = iso => { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return x ? `${x[3]}/${x[2]}/${x[1]}` : '—'; };
   const [y, m] = String(mk || '').split('-').map(Number);
   const row = (typeof calcData !== 'undefined' && calcData.length) ? calcData.find(r => r.absYear === y && r.absMonth === m) : null;
@@ -11230,8 +11230,8 @@ function buildGoalModalContent(objId) {
     return '<div style="font-size:0.65rem;color:var(--text3);padding:1rem 0;">Nenhum objetivo cadastrado.</div>';
   }
 
-  const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
-  const fmtShort = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmtShort = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const prioColor = { alta: 'var(--red)', media: 'var(--gold2)', baixa: 'var(--green)' };
   const prioLabel = { alta: '🔴 Alta', media: '🟡 Média', baixa: '🟢 Baixa' };
   const prioOrder = { alta: 0, media: 1, baixa: 2 };
@@ -13211,7 +13211,7 @@ function _obRefreshAportePresets() {
   wrap.innerHTML = [0.1, 0.2, 0.3].map(function(p) {
     var val = Math.round(sal * p);
     var pct = Math.round(p * 100);
-    var lbl = val.toLocaleString('pt-BR');
+    var lbl = val.toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
     return '<button class="ob-preset-btn" onclick="document.getElementById(&quot;ob-aporte&quot;).value=' + val + '">' + pct + '% — R$ ' + lbl + '</button>';
   }).join('');
 }
@@ -13226,7 +13226,7 @@ function _obRefreshSummary() {
   var aporte  = parseFloat(document.getElementById('ob-aporte').value)  || 0;
   var custo   = parseFloat(document.getElementById('ob-custo').value)   || 0;
   var taxaIF  = custo > 0 ? custo * 12 / 0.04 : 0;
-  var fmt     = function(n) { return 'R$ ' + Math.round(n).toLocaleString('pt-BR'); };
+  var fmt     = function(n) { return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}); };
   el.innerHTML = [
     ['Patrimônio inicial', fmt(inicial)],
     ['Idade atual',        idade ? idade + ' anos' : '—'],
@@ -13351,7 +13351,7 @@ function _obMaybeShow(hadSaved) {
     var patAtual  = lastRow.patrimonio;
     if (aporteMes === 0) {
       showAlert('aporte-zero', 'warn', '💸',
-        'O aporte mensal está em <strong>R$ 0</strong>. Configure um valor de aporte para acelerar a projeção.',
+        'O aporte mensal está em <strong>R$ 0,00</strong>. Configure um valor de aporte para acelerar a projeção.',
         0);
     }
 
@@ -13363,7 +13363,7 @@ function _obMaybeShow(hadSaved) {
       var benchmarkSimples = inicial * Math.pow(1.06, 10);
       if (row10anos && row10anos.patrimonio < benchmarkSimples * 0.85) {
         showAlert('abaixo-benchmark', 'info', '📉',
-          'Em 10 anos, o patrimônio projetado (' + 'R$ ' + Math.round(row10anos.patrimonio).toLocaleString('pt-BR') +
+          'Em 10 anos, o patrimônio projetado (' + 'R$ ' + (Number(row10anos.patrimonio)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}) +
           ') está abaixo do benchmark de crescimento simples a 6% a.a. Verifique taxas de rentabilidade.',
           0);
       }
@@ -13422,7 +13422,7 @@ function exportPDF() {
   var idade   = parseFloat((document.getElementById('in-idade')   || {}).value) || 0;
   var anos    = last.yearNum;
 
-  var fmt = function(n) { return 'R$ ' + Math.round(n).toLocaleString('pt-BR'); };
+  var fmt = function(n) { return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}); };
   var ifRow   = null;
   for (var i = 0; i < data.length; i++) { if (data[i].rendaBruta >= custo) { ifRow = data[i]; break; } }   // renda e custo mensais
 
@@ -14264,7 +14264,7 @@ function _renderCatTable(tipo, cats, bodyId, planTotId, realTotId, diffTotId) {
           placeholder="Categoria" style="${catMarcada ? 'text-decoration:line-through;color:var(--text3);' : ''}">
       </td>
       <td style="text-align:right">
-        <input class="orc-cell-num" type="number" min="0" step="10"
+        <input class="orc-cell-num" type="number" data-money min="0" step="10"
           value="${plan > 0 ? plan.toFixed(2) : ''}"
           placeholder="0,00"
           ${cat.auto === 'compras' ? 'readonly style="opacity:.8;cursor:not-allowed;" title="Sincronizado com a Lista de Compras. Para mudar, edite o item na aba 🛒 Lista de Compras."' : cat.auto === 'dividendos' ? 'readonly style="opacity:.8;cursor:not-allowed;" title="Sincronizado com Fundos Imobiliários: qtd × div./papel, no mês da data de recebimento. Para mudar, edite o ativo em Classes de Ativos."' : ''}
@@ -14475,7 +14475,7 @@ function _renderTxTable(tipo, bodyId, totalId) {
         <td style="text-align:right"><span style="color:var(--text4);font-size:0.65rem;">—</span></td>
         <td>
           <div style="font-size:0.65rem;font-style:italic;color:var(--text3);margin-bottom:0.25rem;">Saldo acumulado dos meses anteriores (automático)</div>
-          <input class="orc-tx-val caixinha" id="orc-auto-in-${c}" type="number" min="0" step="0.01" placeholder="+ Novo valor deste mês"
+          <input class="orc-tx-val caixinha" id="orc-auto-in-${c}" type="number" data-money min="0" step="0.01" placeholder="+ Novo valor deste mês"
             value="${autoVal > 0 ? autoVal : ''}" title="Nova entrada deste mês: soma com o saldo acumulado"
             onchange="orcAutoLancar('${c}')">
           <div style="font-size:0.65rem;color:var(--text3);margin-top:0.25rem;">Total da categoria: <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${totCat < 0 ? 'var(--red2)' : 'var(--green)'};">${_orcFmt(totCat)}</span></div>
@@ -14561,7 +14561,7 @@ function _renderTxTable(tipo, bodyId, totalId) {
           </select>
         </td>
         <td style="text-align:right">
-          <input class="orc-tx-val caixinha" type="number" min="0" step="0.01"
+          <input class="orc-tx-val caixinha" type="number" data-money min="0" step="0.01"
             value="${parseFloat(tx.valor)||0}"
             onchange="orcTxEdit('${tx.id}','valor',this.value)">
         </td>
@@ -14588,7 +14588,7 @@ function _renderTxTable(tipo, bodyId, totalId) {
           </select>
         </td>
         <td style="text-align:right">
-          <input class="orc-tx-val ${valCls}" type="number" min="0" step="0.01"
+          <input class="orc-tx-val ${valCls}" type="number" data-money min="0" step="0.01"
             value="${parseFloat(tx.valor)||0}"
             onchange="orcTxEdit('${tx.id}','valor',this.value)">
         </td>
@@ -15698,7 +15698,7 @@ function openAtivosModal(tipo) {
             onchange="_divEditField(${a.id},'qtd',this.value);_divRender();" />
         </td>
         <td style="padding:0.42rem 0.7rem;text-align:right;">
-          <input type="number" min="0" step="0.01" value="${parseFloat(a.divPorPapel) || 0}"
+          <input type="number" data-money min="0" step="0.01" value="${parseFloat(a.divPorPapel) || 0}"
             style="background:var(--bg);border:1px solid var(--border3);color:var(--gold2);font-family:'JetBrains Mono',monospace;font-size:0.78rem;padding:0.22rem 0.45rem;border-radius:4px;outline:none;width:80px;text-align:right;"
             onchange="_divEditField(${a.id},'divPorPapel',this.value);_divRender();" />
         </td>
@@ -15797,14 +15797,14 @@ function openAtivosModal(tipo) {
         </td>
         <td style="padding:0.42rem 0.65rem;text-align:right;font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--blue2);">${_fmtBRL(valorDest)}</td>
         <td style="padding:0.42rem 0.65rem;text-align:right;">
-          <input type="number" min="0.01" step="0.01" value="${preco}"
+          <input type="number" data-money min="0.01" step="0.01" value="${preco}"
             style="background:var(--bg);border:1px solid var(--border3);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.78rem;padding:0.22rem 0.4rem;border-radius:4px;outline:none;width:80px;text-align:right;"
             onchange="_divEditField(${a.id},'preco',this.value);_divRender();" />
         </td>
         <td style="padding:0.42rem 0.65rem;text-align:right;font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--text2);">${qtdCompra}</td>
         <td style="padding:0.42rem 0.65rem;text-align:right;font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--text);font-weight:700;">${qtdTotal}</td>
         <td style="padding:0.42rem 0.65rem;text-align:right;">
-          <input type="number" min="0" step="0.01" value="${parseFloat(a.divPorPapel) || 0}"
+          <input type="number" data-money min="0" step="0.01" value="${parseFloat(a.divPorPapel) || 0}"
             style="background:var(--bg);border:1px solid var(--border3);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.78rem;padding:0.22rem 0.4rem;border-radius:4px;outline:none;width:75px;text-align:right;"
             onchange="_divEditField(${a.id},'divPorPapel',this.value);_divRender();" />
         </td>
@@ -15822,7 +15822,7 @@ function openAtivosModal(tipo) {
       <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.85rem;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:0.5rem;background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--gold);border-radius:var(--radius-sm);padding:0.5rem 0.85rem;">
           <span style="font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;white-space:nowrap;">Valor a investir no mês</span>
-          <input type="number" min="0" step="50" value="${aporteBruto}"
+          <input type="number" data-money min="0" step="50" value="${aporteBruto}"
             style="background:var(--bg);border:1px solid var(--border3);color:var(--gold2);font-family:'JetBrains Mono',monospace;font-size:0.95rem;font-weight:700;padding:0.28rem 0.6rem;border-radius:4px;outline:none;width:120px;text-align:right;"
             onchange="_divSetAporte(this.value);_divRender();" />
         </div>
@@ -16420,7 +16420,7 @@ document.addEventListener('keydown', function(e) {
         t = { id: 'aprov-' + origemId + '-' + subtipo, origemAprovId: origemId, origemAprovTipo: subtipo };
         invData.transacoes.push(t);
       }
-      const fmt = v => (v < 0 ? '−' : '+') + 'R$ ' + Math.abs(v).toFixed(2).replace('.', ',');
+      const fmt = v => (v < 0 ? '−' : '+') + 'R$ ' + Math.abs(v).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
       t.tipo = subtipo;
       t.classeArca = 'acoes';
       t.valor = Math.abs(liquido);
@@ -16759,7 +16759,7 @@ document.addEventListener('keydown', function(e) {
 
         <div>
           <div style="font-size:0.65rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.3rem;">Valor Total (R$) *</div>
-          <input type="number" id="aprov-input-valor" min="0" step="0.01" placeholder="0,00"
+          <input type="number" data-money id="aprov-input-valor" min="0" step="0.01" placeholder="0,00"
             style="background:var(--bg);border:1px solid var(--border3);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.82rem;padding:0.3rem 0.5rem;border-radius:4px;outline:none;width:100%;text-align:right;box-sizing:border-box;"
             oninput="_aprovUpdatePrecoMedio()">
         </div>
@@ -16776,7 +16776,7 @@ document.addEventListener('keydown', function(e) {
             Preço Médio (R$)
             <span style="font-size:0.62rem;background:rgba(34,211,238,0.12);color:var(--teal);border:1px solid rgba(34,211,238,0.3);border-radius:20px;padding:0.05rem 0.35rem;letter-spacing:0.05em;">AUTO</span>
           </div>
-          <input type="number" id="aprov-input-preco-medio" min="0" step="0.0001" placeholder="Calculado"
+          <input type="number" data-money data-money-dec="4" id="aprov-input-preco-medio" min="0" step="0.0001" placeholder="Calculado"
             readonly
             style="background:rgba(34,211,238,0.05);border:1px solid rgba(34,211,238,0.25);color:var(--teal);font-family:'JetBrains Mono',monospace;font-size:0.82rem;padding:0.3rem 0.5rem;border-radius:4px;outline:none;width:100%;text-align:right;box-sizing:border-box;cursor:default;"
             title="Calculado automaticamente com base no histórico do mesmo ativo e N° da ação">
@@ -16787,7 +16787,7 @@ document.addEventListener('keydown', function(e) {
             Valor por Papel (R$)
             <span id="aprov-vpapel-auto" style="display:none;font-size:0.62rem;background:rgba(34,211,238,0.12);color:var(--teal);border:1px solid rgba(34,211,238,0.3);border-radius:20px;padding:0.05rem 0.35rem;letter-spacing:0.05em;">AUTO</span>
           </div>
-          <input type="number" id="aprov-input-vpapel" min="0" step="0.0001" placeholder="0,00"
+          <input type="number" data-money data-money-dec="4" id="aprov-input-vpapel" min="0" step="0.0001" placeholder="0,00"
             style="background:var(--bg);border:1px solid var(--border3);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.82rem;padding:0.3rem 0.5rem;border-radius:4px;outline:none;width:100%;text-align:right;box-sizing:border-box;">
         </div>
 
@@ -17439,7 +17439,7 @@ document.addEventListener('keydown', function(e) {
             </div>
             <div>
               <div style="font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.25rem;">Valor (R$)</div>
-              <input class="field-sel" type="number" min="0" step="0.01" id="inv-add-valor" style="width:110px;">
+              <input class="field-sel" type="number" data-money min="0" step="0.01" id="inv-add-valor" style="width:110px;">
             </div>
             <button class="orc-add-btn teal" onclick="_invAddTransacao()">+ Adicionar</button>
           </div>
@@ -17618,7 +17618,7 @@ document.addEventListener('keydown', function(e) {
           </td>
           <td><input class="field-sel" type="text" value="${_escHtml(t.desc||'')}" placeholder="Descrição" onchange="_invTxEdit('${t.id}','desc',this.value)"></td>
           <td style="text-align:right">
-            <input class="orc-tx-val ${t.tipo==='entrada'||t.tipo==='lucro'?'income':'expense'}" type="number" min="0" step="0.01"
+            <input class="orc-tx-val ${t.tipo==='entrada'||t.tipo==='lucro'?'income':'expense'}" type="number" data-money min="0" step="0.01"
               value="${parseFloat(t.valor)||0}" onchange="_invTxEdit('${t.id}','valor',this.value)">
           </td>
           <td style="text-align:center"><button class="event-del" onclick="_invTxDelete('${t.id}')" title="Excluir">✕</button></td>
@@ -18077,7 +18077,7 @@ function closeEventModal() {
 }
 
 function buildEventModalContent(filterDesc) {
-  const fmt = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const fmt = n => 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2});
   const MONTHS_NAMES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
   if (!events.length) {
@@ -18563,7 +18563,7 @@ setInterval(function() {
       <div class="ob-desc">Informe quanto você já tem investido e sua idade. Esses dados servem como ponto de partida da projeção.</div>
       <div class="ob-field">
         <label class="ob-label" for="ob-inicial">Patrimônio atual investido</label>
-        <input class="ob-input" type="number" id="ob-inicial" placeholder="Ex: 5000" min="0" step="500">
+        <input class="ob-input" type="number" data-money id="ob-inicial" placeholder="Ex: 5000" min="0" step="500">
         <div class="ob-hint">Inclua poupança, CDB, Tesouro, ações — qualquer valor já investido.</div>
       </div>
       <div class="ob-presets">
@@ -18598,7 +18598,7 @@ setInterval(function() {
       <div class="ob-desc">Informe sua renda mensal líquida e quanto pretende investir todo mês.</div>
       <div class="ob-field">
         <label class="ob-label" for="ob-salario">Renda mensal líquida (R$)</label>
-        <input class="ob-input" type="number" id="ob-salario" placeholder="Ex: 3500" min="0" step="100" oninput="_obRefreshAportePresets()">
+        <input class="ob-input" type="number" data-money id="ob-salario" placeholder="Ex: 3500" min="0" step="100" oninput="_obRefreshAportePresets()">
         <div class="ob-hint">Valor que cai na sua conta após impostos e descontos.</div>
       </div>
       <div class="ob-presets">
@@ -18609,7 +18609,7 @@ setInterval(function() {
       </div>
       <div class="ob-field">
         <label class="ob-label" for="ob-aporte">Aporte mensal (R$)</label>
-        <input class="ob-input" type="number" id="ob-aporte" placeholder="Ex: 700" min="0" step="50">
+        <input class="ob-input" type="number" data-money id="ob-aporte" placeholder="Ex: 700" min="0" step="50">
         <div class="ob-hint">Quanto você vai investir por mês. Regra 50/30/20: idealmente 20% da renda.</div>
       </div>
       <div class="ob-presets" id="ob-aporte-presets"></div>
@@ -18625,7 +18625,7 @@ setInterval(function() {
       <div class="ob-desc">Esse valor é usado para calcular sua independência financeira.</div>
       <div class="ob-field">
         <label class="ob-label" for="ob-custo">Custo de vida mensal (R$)</label>
-        <input class="ob-input" type="number" id="ob-custo" placeholder="Ex: 2800" min="50" step="100">
+        <input class="ob-input" type="number" data-money id="ob-custo" placeholder="Ex: 2800" min="50" step="100">
         <div class="ob-hint">Some aluguel, alimentação, transporte, saúde, lazer e despesas fixas.</div>
       </div>
       <div class="ob-presets">
@@ -18760,7 +18760,7 @@ setInterval(function() {
     var pend = tot - ok, saldo = orc - tot;
     var orcVal = vd.vinculado
       ? '<span style="color:' + (vd.soma < 0 ? 'var(--red2)' : 'var(--teal)') + '" title="Soma dos saldos reais das categorias vinculadas da Caixinha">' + brl(vd.soma) + '</span>'
-      : '<input type="number" min="0" step="50" value="' + (orc || '') + '" placeholder="0" onchange="cmpOrc(this.value)" aria-label="Orçamento da lista">';
+      : '<input type="number" data-money min="0" step="50" value="' + (orc || '') + '" placeholder="0" onchange="cmpOrc(this.value)" aria-label="Orçamento da lista">';
     drawVinc(vd);
     el('cmp-kpis').innerHTML =
       kpi('teal', 'Orçamento', orcVal + '<button type="button" class="cmp-vinc-btn" onclick="cmpVincAbrir()" title="Usar o saldo real de categorias da Caixinha de Fundos como orçamento">🔗 ' + (vd.vinculado ? vd.linhas.length + ' vinculada' + (vd.linhas.length === 1 ? '' : 's') : 'Vincular Caixinha') + '</button>') +
@@ -19114,7 +19114,7 @@ setInterval(function() {
     el('cmp-meta-cats').innerHTML = ORDEM.map(function(k) {
       var T = TIPOS[k], v = metaVal(k);
       return '<div class="cmp-meta-card" style="border-top:2px solid ' + T.c + '"><b style="color:' + T.c + '">' + T.i + ' ' + T.l + '</b>' +
-        '<label>Meta (R$)<input class="cmp-inp" type="number" min="0" step="50" inputmode="decimal" value="' + (v || '') + '" placeholder="0,00" oninput="cmpMetaSet(\'' + k + '\',this.value,false)" onchange="cmpMetaSet(\'' + k + '\',this.value,true)" aria-label="Meta ' + T.l + '"></label>' +
+        '<label>Meta (R$)<input class="cmp-inp" type="number" data-money min="0" step="50" inputmode="decimal" value="' + (v || '') + '" placeholder="0,00" oninput="cmpMetaSet(\'' + k + '\',this.value,false)" onchange="cmpMetaSet(\'' + k + '\',this.value,true)" aria-label="Meta ' + T.l + '"></label>' +
         '<small id="cmp-meta-pct-' + k + '"></small></div>';
     }).join('');
   }
@@ -19204,7 +19204,7 @@ setInterval(function() {
   function ymIdx(ym) { var m = /^(\d{4})-(\d{2})$/.exec(ym || ''); return m ? (+m[1]) * 12 + (+m[2]) - 1 : null; }
   function idxLabel(ix) { return String((ix % 12) + 1).padStart(2, '0') + '/' + Math.floor(ix / 12); }
   function ymLabel(ym) { var ix = ymIdx(ym); return ix == null ? '—' : idxLabel(ix); }
-  function brl0(n) { return 'R$ ' + Math.round(n).toLocaleString('pt-BR'); }
+  function brl0(n) { return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}); }
   // Campo de valor com ponto de milhar: 17000 -> "17.000"; aceita vírgula decimal ("1.234,5").
   function fmtIn(n) {
     n = Number(n) || 0;
@@ -19524,7 +19524,7 @@ setInterval(function() {
   function save() { lpLsSet(KEY, JSON.stringify(S)); }
   function autoCusto() { try { return typeof getCusto === 'function' ? getCusto() : 0; } catch (e) { return 0; } }
   function custo() { return S.custo != null ? S.custo : autoCusto(); }
-  function brl(n) { return 'R$ ' + Math.round(n).toLocaleString('pt-BR'); }
+  function brl(n) { return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}); }
   function fmtIn(n) { return (Math.round((Number(n) || 0) * 100) / 100).toString().replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function parseBR(v) { var n = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : NaN; }
 
@@ -19605,7 +19605,7 @@ setInterval(function() {
   function hoje() { var t = new Date(); return key(t.getFullYear(), t.getMonth(), t.getDate()); }
   function esc(s) { return escHtml(s); }
   function brl(n) { return 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function brl0(n) { return 'R$ ' + Math.round(Number(n) || 0).toLocaleString('pt-BR'); }
+  function brl0(n) { return 'R$ ' + (Number(Number(n) || 0)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}); }
   function valido(e) { return e && typeof e === 'object' && e.id != null && /^\d{4}-\d{2}-\d{2}$/.test(e.data || '') && typeof e.titulo === 'string'; }
   function load() {
     try {
@@ -20248,7 +20248,7 @@ setInterval(function() {
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function esc(s) { return escHtml(s); }
   function brl(n) { return 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function brl0(n) { return 'R$ ' + Math.round(Number(n) || 0).toLocaleString('pt-BR'); }
+  function brl0(n) { return 'R$ ' + (Number(Number(n) || 0)||0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}); }
   function hojeKey() { var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
   function mkAnt(a, m) { var d = new Date(a, m - 1, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }   // m = 0..11 → mês anterior
   function mkMais(mk, n) { var d = new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
@@ -22177,6 +22177,66 @@ setInterval(function() {
   });
 
   try { H.replaceState(st(), ''); } catch (e) {}
+})();
+</script>
+<style>
+/* campos de dinheiro (máscara 1.234,56) */
+input[data-money]{ font-variant-numeric: tabular-nums; }
+.aporte-input[data-money]{ width: 108px; }
+.orc-cell-num[data-money], .orc-tx-val[data-money]{ width: 108px; }
+</style>
+<script>
+// ══ MÁSCARA DE DINHEIRO ═══════════════════════════════════════════════════
+// Todo <input data-money> passa a mostrar 1.234,56 (ponto = milhar, vírgula = centavos). O app continua lendo/gravando o número
+// normal (1234.56) em .value: só o que aparece na tela muda. Digitar "12.5" ou "12,5" vale 12,50; "1.500" vale 1.500,00.
+(function() {
+  var nd = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function parse(t) {
+    t = String(t == null ? '' : t).replace(/[^\d,.\-]/g, '');
+    var neg = t.charAt(0) === '-'; t = t.replace(/-/g, '');
+    if (!t) return NaN;
+    if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    var n = parseFloat(t);
+    return isNaN(n) ? NaN : (neg ? -n : n);
+  }
+  function show(el, n) { return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: +(el.getAttribute('data-money-dec') || 2) }); }
+  function enhance(el) {
+    if (el.__lpm || el.tagName !== 'INPUT') return;
+    el.__lpm = true;
+    var raw = nd.get.call(el);
+    try { el.type = 'text'; } catch (e) {}
+    el.setAttribute('inputmode', 'decimal'); el.setAttribute('autocomplete', 'off');
+    Object.defineProperty(el, 'value', { configurable: true,
+      get: function() { var n = parse(nd.get.call(this)); return isNaN(n) ? '' : String(n); },
+      set: function(v) {
+        if (v === '' || v == null) { nd.set.call(this, ''); return; }
+        var n = Number(v); nd.set.call(this, isFinite(n) ? show(this, n) : String(v));
+      } });
+    if (raw !== '' && isFinite(Number(raw))) nd.set.call(el, show(el, Number(raw)));
+  }
+  function scan(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.matches && root.matches('input[data-money]')) enhance(root);
+    if (root.querySelectorAll) { var a = root.querySelectorAll('input[data-money]'); for (var i = 0; i < a.length; i++) enhance(a[i]); }
+  }
+  // enquanto digita: só deixa números, ponto, vírgula e sinal
+  document.addEventListener('input', function(e) {
+    var el = e.target;
+    if (!el || !el.__lpm) return;
+    var t = nd.get.call(el);
+    if (/[^\d.,\-]/.test(t)) nd.set.call(el, t.replace(/[^\d.,\-]/g, ''));
+  }, true);
+  // ao sair do campo: mostra 1.234,56
+  document.addEventListener('focusout', function(e) {
+    var el = e.target;
+    if (!el || !el.__lpm) return;
+    var n = parse(nd.get.call(el));
+    nd.set.call(el, isNaN(n) ? '' : show(el, n));
+  }, true);
+  new MutationObserver(function(ms) { ms.forEach(function(m) { for (var i = 0; i < m.addedNodes.length; i++) scan(m.addedNodes[i]); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function() { scan(document.body); }); else scan(document.body);
 })();
 </script>
 </body>
