@@ -601,6 +601,16 @@ body{
 }
 .lp-alert-close:hover{ opacity: 1; }
 /* ══ END ALERTAS PROATIVOS ═══════════════════════════════════════════════════ */
+#lp-offline-pill{
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 9998; max-width: calc(100vw - 2rem); text-align: center;
+  background: var(--surface3); border: 1px solid var(--gold); color: var(--gold);
+  font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.06em;
+  padding: 0.45rem 1rem; border-radius: 20px; pointer-events: none;
+  box-shadow: 0 0 20px rgba(0,0,0,0.45);
+}
+#lp-offline-pill[hidden]{ display: none; }
 #save-indicator{
   position: fixed;
   bottom: 1.5rem;
@@ -4987,6 +4997,7 @@ window.addEventListener('pageshow', function(e) {
 <body>
 
 <div id="save-indicator" role="status" aria-live="polite">💾 Salvo</div>
+<div id="lp-offline-pill" role="status" aria-live="polite" hidden>📴 Off-line · salvo neste aparelho</div>
 
 <div id="splash" onclick="dismissSplash()" ontouchend="dismissSplash()">
   <div class="splash-content">
@@ -12043,6 +12054,7 @@ async function _gdCheckAccount() {
       _gdLS_rm('gd_sync_sig');
       _gdLS_rm('gd_base');
       _gdLS_rm('gd_union_next');
+      _gdLS_rm('gd_key_ts');
       _gdLS_set('gd_dirty', '0');
       _gdLS_set('gd_local_dirty_ts', '0');
     }
@@ -12061,6 +12073,10 @@ function _gdRequestToken(interactive) {
 }
 
 function gdConnect(interactive) {
+  if (!navigator.onLine) {   // entrar com o Google exige internet; o app continua funcionando off-line normalmente
+    _gdSetStatus('Sem internet', 'Conecte-se à internet para entrar com o Google. Enquanto isso o app funciona normalmente e salva neste aparelho', 'var(--gold)');
+    return;
+  }
   if (!_gdRequestToken(interactive)) {
     _gdSetStatus('Carregando...', 'Tente novamente em instantes', 'var(--gold)');
     setTimeout(function() { if (interactive) gdConnect(true); }, 800);
@@ -12085,6 +12101,7 @@ function gdDisconnect() {
   _gdLS_rm('gd_dirty');
   _gdLS_rm('gd_union_next');
   _gdLS_rm('gd_skew');
+  _gdLS_rm('gd_key_ts');
   _gdLS_rm('gd_token');
   clearTimeout(_gdPushTimer);
   _gdSetConnectedUI(false);
@@ -12164,6 +12181,36 @@ function _gdSig(stores) {
 // Antes de a nuvem sobrepor dados locais que ainda não tinham sido enviados, guarda uma cópia (1 vaga)
 function _gdSafetyCopy() { _gdLS_set('gd_copia_antes_de_baixar', JSON.stringify({ em: new Date().toISOString(), stores: _gdLocalBundle() })); }
 
+// ── Hora da última EDIÇÃO de cada seção (Projeção, Orçamento, Metas...) ─────────────────────────────
+// Vale o que foi EDITADO por último, não o que subiu por último: um aparelho que ficou off-line e só enviou horas depois
+// não ganha das edições mais recentes do outro. A hora é guardada no relógio do Google (hora do aparelho + diferença medida)
+// e viaja dentro do arquivo da nuvem (campo keyTs); arquivos antigos, sem keyTs, caem na data de modificação do Drive.
+function _gdKeyTsClean(o) {   // valida o que veio da nuvem: só seções conhecidas, com hora numérica
+  const out = {};
+  if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(GD_KEYS).forEach(function(k) { const n = Number(o[k]); if (isFinite(n) && n > 0) out[k] = n; });
+  return out;
+}
+function _gdKeyTsGet() { try { return _gdKeyTsClean(JSON.parse(_gdLS_get('gd_key_ts') || '{}')); } catch(e) { return {}; } }
+function _gdKeyTsTouch(name) {
+  const o = _gdKeyTsGet();
+  o[name] = Date.now() + (parseInt(_gdLS_get('gd_skew') || '0', 10) || 0);
+  _gdLS_set('gd_key_ts', JSON.stringify(o));
+}
+function _gdKeyTsSetMax(remote) {   // junta as horas: para cada seção fica a mais recente
+  const a = _gdKeyTsGet(), b = _gdKeyTsClean(remote), o = {};
+  Object.keys(GD_KEYS).forEach(function(k) { const m = Math.max(a[k] || 0, b[k] || 0); if (m) o[k] = m; });
+  _gdLS_set('gd_key_ts', JSON.stringify(o));
+}
+
+// Falha de rede (sem internet ou sinal ruim) não é erro de sincronização: os dados já estão salvos neste aparelho.
+function _gdIsNetErr(e) { return !!e && (e instanceof TypeError || /failed to fetch|networkerror|network request failed|load failed|err_internet|err_network/i.test(String(e.message || e))); }
+function _gdStatusOffline() {
+  const email = _gdLS_get('gd_email'), pend = _gdLS_get('gd_dirty') === '1', off = navigator.onLine === false;
+  _gdSetConnectedUI(true);
+  _gdSetStatus((off ? 'Off-line' : 'Sem conexão com o Google') + (email ? ' · ' + email : ''),
+    pend ? 'Suas alterações estão salvas neste aparelho e vão para o Drive quando a internet voltar' : 'Tudo salvo neste aparelho — sincroniza quando a internet voltar', 'var(--gold)');
+}
+
 function _gdLocalBundle() {
   const stores = {};
   Object.keys(GD_KEYS).forEach(function(k) { stores[k] = (GD_KEYS[k] === LP_NOTIF_KEY) ? lpNotifPortavel(_gdLS_get(GD_KEYS[k])) : _gdLS_get(GD_KEYS[k]); });
@@ -12207,7 +12254,7 @@ async function _gdDownload(fileId) {
 }
 
 async function _gdUpload(fileId, stores) {
-  const body = JSON.stringify(await LPX.seal({ stores: stores, savedAtDevice: new Date().toISOString() }));
+  const body = JSON.stringify(await LPX.seal({ stores: stores, savedAtDevice: new Date().toISOString(), keyTs: _gdKeyTsGet() }));
   if (fileId) {
     const r = await _gdApiFetch('https://www.googleapis.com/upload/drive/v3/files/' + fileId + '?uploadType=media&fields=modifiedTime', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: body });
     if (!r.ok) throw new Error('upload falhou (' + r.status + ')');
@@ -12357,13 +12404,14 @@ async function gdForcePull() {
     if (!(await _gdEnsureToken())) return;
     const fileId = await _gdFindOrCreateFileId();
     if (!fileId) { _gdStatusOk('Nada na nuvem ainda · '); alert('Ainda não há dados na nuvem para baixar.'); return; }
-    const remote = (await _gdDownload(fileId)).stores;
+    const remoteFile = await _gdDownload(fileId), remote = remoteFile.stores;
     if (!remote || remote.main == null) { alert('O arquivo da nuvem está vazio — nada foi alterado.'); return; }
     const meta = await _gdApiFetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?fields=modifiedTime');
     const ts = meta.ok ? new Date((await meta.json()).modifiedTime).getTime() : Date.now();
     _gdSafetyCopy();
     Object.keys(GD_KEYS).forEach(function(k) { if (remote[k] === undefined && k !== 'ob') remote[k] = null; });   // forçado: o que não existe na nuvem também some daqui
     _gdApplyBundle(remote);
+    _gdLS_set('gd_key_ts', JSON.stringify(_gdKeyTsClean(remoteFile.keyTs)));   // forçado: as horas de edição também passam a ser as da nuvem
     _gdMarkSynced(ts);
     _gdStatusOk('Baixado da nuvem às ');
   } catch(e) {
@@ -12383,6 +12431,7 @@ async function gdSyncNow(silent) {
     return;
   }
   if (!_gdAccessToken && _gdLS_get('gd_connected') !== '1') { if (!silent) gdConnect(true); return; }
+  if (!navigator.onLine) { _gdStatusOffline(); return; }   // off-line: nada a fazer agora; os dados já estão salvos aqui e o evento "online" retoma a sincronização
   _gdSyncing = true;
   if (!silent && _gdTokenValid()) _gdSetStatus('Sincronizando...', '', 'var(--gold)');
   try {
@@ -12409,12 +12458,13 @@ async function gdSyncNow(silent) {
     const baseRaw = _gdLS_get('gd_base');
     // Este aparelho trocou de arquivo na nuvem (havia duplicados): une os dados dos dois lados, sem apagar nada de nenhum
     if (fileId && remoteModifiedTs && _gdLS_get('gd_union_next') === '1') {
-      const rem0 = (await _gdDownload(fileId)).stores;
+      const remF0 = await _gdDownload(fileId), rem0 = remF0.stores;
       if (rem0 && rem0.main != null) {
         const local0 = _gdLocalBundle(), merged0 = {};
         Object.keys(GD_KEYS).forEach(function(k) { merged0[k] = rem0[k] === undefined ? local0[k] : (local0[k] == null ? rem0[k] : (rem0[k] == null ? local0[k] : _gdMergeStore(null, local0[k], rem0[k], true))); });
         _gdSafetyCopy();
         _gdApplyBundle(merged0);
+        _gdKeyTsSetMax(remF0.keyTs);
         const sent0 = _gdLocalBundle(), nm0 = await _gdUpload(fileId, sent0);
         _gdMarkSynced(new Date(nm0).getTime(), sent0);
         _gdLS_rm('gd_union_next');
@@ -12422,17 +12472,18 @@ async function gdSyncNow(silent) {
       }
     }
     if (!applied && fileId && remoteModifiedTs && !neverSynced && remoteHasChanges && localHasChanges && baseRaw) {
-      const rem = (await _gdDownload(fileId)).stores;
+      const remF = await _gdDownload(fileId), rem = remF.stores, remTs = _gdKeyTsClean(remF.keyTs);
       if (rem && rem.main != null) {
         let base = {}; try { base = JSON.parse(baseRaw) || {}; } catch(e) {}
-        const localWins = localDirtyAdj > remoteModifiedTs;
-        const local = _gdLocalBundle(), merged = {};
+        const lts = _gdKeyTsGet(), local = _gdLocalBundle(), merged = {};
         Object.keys(GD_KEYS).forEach(function(k) {
           if (rem[k] === undefined) merged[k] = local[k];
-          else merged[k] = _gdMergeStore(base[k], local[k], rem[k], localWins);
+          // item editado nos dois lados: vence quem editou essa seção por último (e não quem enviou por último)
+          else merged[k] = _gdMergeStore(base[k], local[k], rem[k], (lts[k] || localDirtyAdj) > (remTs[k] || remoteModifiedTs));
         });
         _gdSafetyCopy();
         _gdApplyBundle(merged);
+        _gdKeyTsSetMax(remTs);
         const sentM = _gdLocalBundle(), nm = await _gdUpload(fileId, sentM);
         _gdMarkSynced(new Date(nm).getTime(), sentM);
         applied = true; mergedNow = true;
@@ -12440,10 +12491,12 @@ async function gdSyncNow(silent) {
     }
 
     if (!applied && fileId && remoteModifiedTs && (neverSynced || (remoteHasChanges && (!localHasChanges || remoteModifiedTs >= localDirtyAdj)))) {
-      remoteStores = (await _gdDownload(fileId)).stores;
+      const remFile = await _gdDownload(fileId);
+      remoteStores = remFile.stores;
       if (remoteStores && remoteStores.main != null) {
         if (localHasChanges || neverSynced) _gdSafetyCopy();
         _gdApplyBundle(remoteStores);
+        _gdKeyTsSetMax(remFile.keyTs);
         applied = true;
         _gdMarkSynced(remoteModifiedTs);
       } else {
@@ -12469,8 +12522,14 @@ async function gdSyncNow(silent) {
     _gdSetConnectedUI(true);
     if (typeof _lpToast === 'function') { if (mergedNow) _lpToast('☁ Edições mescladas'); else if (applied) _lpToast('☁ Atualizado de outro aparelho'); else if (subiu) _lpToast('☁ Salvo na nuvem'); }
   } catch(e) {
-    console.error('Sync Drive:', e);
-    _gdSetStatus('Erro ao sincronizar', String(e.message || e).slice(0,160), 'var(--red2)');
+    if (_gdIsNetErr(e) || !navigator.onLine) {   // sem internet ou sinal ruim: não é erro. Nada foi perdido; tenta de novo sozinho
+      console.warn('Sync Drive: sem conexão', e);
+      _gdStatusOffline();
+      clearTimeout(_gdPushTimer); _gdPushTimer = setTimeout(function() { gdSyncNow(true); }, 20000);
+    } else {
+      console.error('Sync Drive:', e);
+      _gdSetStatus('Erro ao sincronizar', String(e.message || e).slice(0,160), 'var(--red2)');
+    }
   } finally {
     _gdSyncing = false;
     if (_gdAgain) { _gdAgain = false; setTimeout(function() { gdSyncNow(true); }, 300); }
@@ -12482,12 +12541,13 @@ async function gdSyncNow(silent) {
 (function() {
   const _set = Storage.prototype.setItem;
   const _rm = Storage.prototype.removeItem;
-  const TRACKED = {}; Object.keys(GD_KEYS).forEach(function(k) { TRACKED[GD_KEYS[k]] = true; });
+  const TRACKED = {}; Object.keys(GD_KEYS).forEach(function(k) { TRACKED[GD_KEYS[k]] = k; });
   function markDirty(key, newVal, isRemove) {
     if (_gdApplyingRemote || !TRACKED[key] || !window._lp_boot_done) return;
     const cur = _gdLS_get(key);
     if (isRemove ? cur == null : _gdNormVal(key, cur) === _gdNormVal(key, newVal)) return;   // regravou o mesmo conteúdo (só mudou "savedAt"): não é edição
     _gdLS_set('gd_local_dirty_ts', String(Date.now()));
+    _gdKeyTsTouch(TRACKED[key]);   // hora da edição DESTA seção (vale também off-line: é o que decide quem vence ao sincronizar)
     _gdLS_set('gd_dirty', '1');   // marca pendência sem depender do relógio (celular e notebook podem ter horas ligeiramente diferentes do Google)
     if (_gdLS_get('gd_connected') !== '1') return;
     clearTimeout(_gdPushTimer);
@@ -12521,6 +12581,19 @@ setTimeout(_gdTryAutoConnect, 900);
   function tick() { if (_gdLS_get('gd_connected') === '1' && window._lp_boot_done) gdSyncNow(true); }
   document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') tick(); else if (_gdLS_get('gd_connected') === '1' && window._lp_boot_done && _gdTokenValid()) { clearTimeout(_gdPushTimer); gdSyncNow(true); } });   // ao sair do app, envia na hora
   window.addEventListener('online', tick);
+  // Selo "Off-line": o app abre e pode ser editado sem internet (tudo é salvo neste aparelho); ao voltar a conexão, sincroniza sozinho.
+  function pill() {
+    const el = document.getElementById('lp-offline-pill'); if (!el) return;
+    const off = navigator.onLine === false;
+    el.hidden = !off;
+    if (off) el.textContent = '📴 Off-line · ' + (_gdLS_get('gd_connected') === '1' ? 'salvo aqui, sincroniza ao voltar a internet' : 'salvo neste aparelho');
+  }
+  window.addEventListener('offline', function() { pill(); if (_gdLS_get('gd_connected') === '1') _gdStatusOffline(); });
+  window.addEventListener('online', function() {
+    pill();
+    if (_gdLS_get('gd_connected') === '1') { const em = _gdLS_get('gd_email'); _gdSetStatus('Conectado' + (em ? ' · ' + em : ''), 'Internet de volta — sincronizando...', 'var(--gold)'); }
+  });
+  pill();
   setInterval(function() { if (document.visibilityState === 'visible') tick(); }, 60000);
   window.addEventListener('pagehide', function() { if (_gdLS_get('gd_connected') === '1' && window._lp_boot_done && _gdTokenValid()) { clearTimeout(_gdPushTimer); gdSyncNow(true); } });
   // Consulta leve (só a data de modificação do arquivo) a cada 8 s com o app aberto: o que outro aparelho salvou chega aqui em segundos.

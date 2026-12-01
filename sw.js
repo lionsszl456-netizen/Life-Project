@@ -1,6 +1,6 @@
 /* Life Project — service worker
    Para publicar uma versão nova do app, troque o número em CACHE (ex.: v2). */
-const CACHE = 'life-project-v137';
+const CACHE = 'life-project-v138';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-notif.png'];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -19,10 +19,13 @@ self.addEventListener('activate', e => {
 // Rede primeiro (com limite de 3 s) e cache como reserva: online você sempre vê a versão mais nova,
 // offline ou com sinal ruim abre na hora a versão guardada.
 function redeComFallback(req) {
+  // reserva de navegação: a própria página guardada ("./") e, por fim, index.html
+  const doCache = () => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('./', { ignoreSearch: true }).then(x => x || caches.match('index.html')) : undefined));
+  // Sem rede (o navegador já sabe): nem espera os 3 s — abre direto do cache. Se faltar algo no cache, ainda tenta a rede.
+  if (self.navigator && self.navigator.onLine === false) return doCache().then(r => r || fetch(req).catch(() => Response.error()));
   return new Promise(resolve => {
     let respondeu = false;
     const responde = r => { if (!respondeu) { respondeu = true; resolve(r); } };
-    const doCache = () => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined));   // index.html só como reserva de navegação
     // Rede lenta (3 s): se houver cache, mostra o cache; se NÃO houver, continua esperando a rede (nunca devolve erro com rede disponível).
     const t = setTimeout(() => { doCache().then(r => { if (r) responde(r); }).catch(() => {}); }, 3000);
     fetch(req).then(res => {
