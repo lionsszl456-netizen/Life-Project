@@ -18992,7 +18992,7 @@ setInterval(function() {
     V.forEach(function(it) { var t = total(it); tot += t; if (it.ok) ok += t; });
     var vd = vincDados();
     var orc = vd.vinculado ? Math.max(0, vd.soma) : (Number(S.orcamento) || 0);
-    var pend = tot - ok, saldo = orc - tot;
+    var pend = tot - ok, saldo = orc - pend; // saldo = orçamento atual − valor pendente (o já comprado não entra, pois já saiu do orçamento/caixinha)
     var orcVal = vd.vinculado
       ? '<span style="color:' + (vd.soma < 0 ? 'var(--red2)' : 'var(--teal)') + '" title="Soma dos saldos reais das categorias vinculadas da Caixinha">' + brl(vd.soma) + '</span>'
       : '<input type="number" data-money min="0" step="50" value="' + (orc || '') + '" placeholder="0" onchange="cmpOrc(this.value)" aria-label="Orçamento da lista">';
