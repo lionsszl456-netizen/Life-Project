@@ -9860,25 +9860,50 @@ const _ORC_PIZZA_COLORS = [
   '#a78bfa','#fb923c','#ff7777','#ffe49a','#64748b'
 ];
 
-// Caixinha de Fundos na Divisão Orçamentária: um setor por categoria, com o resultado do mês selecionado
-// (soma da coluna Diferença da tabela Caixinha em Transações: lançado − despesas vinculadas). O saldo automático
-// que veio dos meses anteriores (parte da coluna Real do Resumo) NÃO entra; só entram resultados positivos.
-function _orcPizzaCaixinha(d, mesKey, base) {
-  if (!d || !mesKey || typeof _orcCaixaCalc !== 'function') return [];
-  const cx = _orcCaixaCalc(d, mesKey);
-  const cats = d.categorias_caixinha || [];
-  const ids = new Set(cats.map(c => c.id));
-  const txs = (d.transacoes || []).filter(t => t.tipo === 'caixinha' && t.mesKey === mesKey);
-  const out = cats.map(cat => ({
-    nome: '🪙 ' + (cat.nome || 'Sem nome'),
-    plan: parseFloat((cat.planejado && cat.planejado[mesKey]) || 0) || 0,
-    real: txs.filter(t => t.categoriaId === cat.id).reduce((a, t) => a + (cx.net[t.id] || 0), 0)
-  }));
-  const orfao = txs.filter(t => !ids.has(t.categoriaId)).reduce((a, t) => a + (cx.net[t.id] || 0), 0);
-  if (orfao) out.push({ nome: '🪙 Sem categoria', plan: 0, real: orfao });
-  return out.filter(x => x.real >= 0.005)
-    .map((x, j) => ({ ...x, val: x.real, color: _ORC_PIZZA_COLORS[(base + j) % _ORC_PIZZA_COLORS.length] }));
+// Divisão Orçamentária — SÓ o que realmente entrou em Transações do mês (o Planejado não conta) e sem duplicar valores.
+//  • Despesas: soma das Saídas de Despesa por categoria, menos a parte que foi paga pelo saldo herdado da Caixinha
+//    (esse dinheiro já foi dividido em meses anteriores).
+//  • Caixinha: por categoria, lançado − despesas vinculadas (a parte vinculada já aparece na fatia da Despesa, então
+//    não é contada de novo). O saldo automático de meses anteriores não entra.
+//  • Total = despesas + caixinha líquida = Renda Real − Saldo do Mês (mesma conta do KPI Saldo do Mês).
+//  • Saldo da Caixinha no mês = Σ (lançado − vinculadas) COM o estouro: positivo (sobra) ou negativo (vinculadas maiores
+//    que o lançado). Setor de pizza não é negativo, então o negativo aparece no rodapé; o estouro já está na Despesa.
+function _orcPizzaDados(d, mesKey) {
+  const out = { slices: [], total: 0, caixaSaldo: 0 };
+  if (!d || !mesKey) return out;
+  const r2 = v => Math.round(v * 100) / 100;
+  const cx = (typeof _orcCaixaCalc === 'function') ? _orcCaixaCalc(d, mesKey) : { net: {}, efTx: {}, dedExp: {} };
+  const cats = d.categorias_despesa || [];
+  const cor = i => _ORC_PIZZA_COLORS[i % _ORC_PIZZA_COLORS.length];
+  const despTx = (d.transacoes || []).filter(t => t.tipo === 'despesa' && t.mesKey === mesKey);
+  const dedExp = cx.dedExp || {};
+  const idsD = new Set(cats.map(c => c.id));
+  cats.forEach((cat, i) => {
+    const real = despTx.filter(t => t.categoriaId === cat.id).reduce((a, t) => a + (parseFloat(t.valor) || 0), 0);
+    const val = Math.max(0, r2(real - (dedExp[cat.id] || 0)));
+    if (val >= 0.005) out.slices.push({ nome: cat.nome || 'Sem nome', plan: parseFloat((cat.planejado && cat.planejado[mesKey]) || 0) || 0, real: val, val, color: cor(i) });
+  });
+  const realOrf = despTx.filter(t => !idsD.has(t.categoriaId)).reduce((a, t) => a + (parseFloat(t.valor) || 0), 0);
+  const dedOrf = Object.keys(dedExp).filter(k => !idsD.has(k)).reduce((a, k) => a + dedExp[k], 0);
+  const valOrf = Math.max(0, r2(realOrf - dedOrf));
+  if (valOrf >= 0.005) out.slices.push({ nome: 'Sem categoria', plan: 0, real: valOrf, val: valOrf, color: cor(cats.length) });
+  // Caixinha
+  const ccats = d.categorias_caixinha || [];
+  const idsC = new Set(ccats.map(c => c.id));
+  const cxTx = (d.transacoes || []).filter(t => t.tipo === 'caixinha' && t.mesKey === mesKey);
+  const base = out.slices.length;
+  const push = (nome, plan, lista) => {
+    const v = r2(lista.reduce((a, t) => a + (cx.efTx[t.id] || 0), 0));
+    if (v >= 0.005) out.slices.push({ nome: '🪙 ' + nome, plan, real: v, val: v, color: cor(cats.length + 1 + out.slices.length - base) });
+  };
+  ccats.forEach(c => push(c.nome || 'Sem nome', parseFloat((c.planejado && c.planejado[mesKey]) || 0) || 0, cxTx.filter(t => t.categoriaId === c.id)));
+  push('Sem categoria', 0, cxTx.filter(t => !idsC.has(t.categoriaId)));
+  out.caixaSaldo = r2(cxTx.reduce((a, t) => a + (cx.net[t.id] || 0), 0));
+  out.total = out.slices.reduce((a, x) => a + x.val, 0);
+  return out;
 }
+
+function _orcPizzaSinal(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + _orcFmt(Math.abs(v)); }
 
 function drawOrcamentoPizzaChart() {
   const svg = document.getElementById('svg-orc-pizza');
@@ -9890,25 +9915,9 @@ function drawOrcamentoPizzaChart() {
   const d = (typeof _orcLoad === 'function') ? _orcLoad() : null;
   const mesKey = (typeof _orcMesAtual !== 'undefined') ? _orcMesAtual : '';
 
-  const cats = (d && d.categorias_despesa) ? d.categorias_despesa : [];
-
-  
-
-  const slices = cats.map((cat, i) => {
-    const plan = parseFloat((cat.planejado && cat.planejado[mesKey]) || 0);
-    const real = (typeof _orcSumTx === 'function') ? _orcSumTx('despesa', cat.id, mesKey) : 0;
-    const val  = plan > 0 ? plan : real; 
-
-    return {
-      nome:  cat.nome || 'Sem nome',
-      plan:  plan,
-      real:  real,
-      val:   val,
-      color: _ORC_PIZZA_COLORS[i % _ORC_PIZZA_COLORS.length]
-    };
-  }).filter(s => s.val > 0).concat(_orcPizzaCaixinha(d, mesKey, cats.length));
-
-  const totalVal = slices.reduce((s, c) => s + c.val, 0);
+  const dados = _orcPizzaDados(d, mesKey);
+  const slices = dados.slices;
+  const totalVal = dados.total;
 
   
 
@@ -9922,12 +9931,12 @@ function drawOrcamentoPizzaChart() {
     t.setAttribute('x', VW / 2); t.setAttribute('y', VH / 2);
     t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'middle');
     t.setAttribute('font-size', '10'); t.setAttribute('fill', 'rgba(87,97,114,0.7)');
-    t.textContent = 'Sem categorias com valor no mês selecionado';
+    t.textContent = 'Sem lançamentos em Transações no mês selecionado';
     svg.appendChild(t);
     const sub = document.getElementById('orc-pizza-subtitle');
-    if (sub) sub.textContent = 'Adicione categorias de despesa no Orçamento';
+    if (sub) sub.textContent = 'Só entram valores lançados em Transações';
     const tot = document.getElementById('orc-pizza-total-label');
-    if (tot) tot.textContent = '';
+    if (tot) tot.textContent = dados.caixaSaldo !== 0 ? `Saldo da Caixinha no mês (lançado − vinculadas): ${_orcPizzaSinal(dados.caixaSaldo)}` : '';
     return;
   }
 
@@ -10062,7 +10071,7 @@ function drawOrcamentoPizzaChart() {
       const [y, m] = mesKey.split('-');
       mesLabel = `${mesesNomes[parseInt(m, 10) - 1]} ${y}`;
     }
-    tot.textContent = `Total (despesas planejadas + caixinha real): ${_orcFmt(totalVal)} · ${mesLabel}`;
+    tot.textContent = `Total (despesas lançadas + caixinha líquida): ${_orcFmt(totalVal)} · ${mesLabel}` + (dados.caixaSaldo !== 0 ? ` · Saldo da Caixinha no mês (lançado − vinculadas): ${_orcPizzaSinal(dados.caixaSaldo)}` : '');
   }
 
   const sub = document.getElementById('orc-pizza-subtitle');
@@ -10080,15 +10089,9 @@ function _orcPizzaTap(idx) {
 
     const d = (typeof _orcLoad === 'function') ? _orcLoad() : null;
     const mesKey = (typeof _orcMesAtual !== 'undefined') ? _orcMesAtual : '';
-    const cats = (d && d.categorias_despesa) ? d.categorias_despesa : [];
-    const slices = cats.map((cat, i) => {
-      const plan = parseFloat((cat.planejado && cat.planejado[mesKey]) || 0);
-      const real = (typeof _orcSumTx === 'function') ? _orcSumTx('despesa', cat.id, mesKey) : 0;
-      const val  = plan > 0 ? plan : real;
-      return { nome: cat.nome || 'Sem nome', plan, real, val, color: _ORC_PIZZA_COLORS[i % _ORC_PIZZA_COLORS.length] };
-    }).filter(s => s.val > 0).concat(_orcPizzaCaixinha(d, mesKey, cats.length));
-
-    const totalVal = slices.reduce((s, c) => s + c.val, 0);
+    const dados = _orcPizzaDados(d, mesKey);
+    const slices = dados.slices;
+    const totalVal = dados.total;
     const s = slices[idx];
     if (!s) { _orcPizzaActiveIdx = -1; return; }
 
@@ -14077,7 +14080,7 @@ function _orcCaixaCalcBase(d, mesKey) {
   const dataTx = t => t.data || (t.dia && ym.length === 2 ? ym[0] + '-' + ym[1] + '-' + String(t.dia).padStart(2, '0') : '');
   const txs = todas.filter(t => t.tipo === 'caixinha' && t.mesKey === mesKey)
     .sort((a, b) => dataTx(a).localeCompare(dataTx(b)));
-  const pool = {}, ultimo = {}, net = {};
+  const pool = {}, ultimo = {}, net = {}, efTx = {};
   let total = 0, efeito = 0, absorvido = 0;
   txs.forEach(t => {
     _orcTxDespCats(t).forEach(c => {
@@ -14096,12 +14099,13 @@ function _orcCaixaCalcBase(d, mesKey) {
       absorve += a; pool[c] -= a; ultimo[c] = t.id;
     });
     net[t.id] = v - absorve;
+    efTx[t.id] = v - absorve;   // lançado − vinculadas, sem o estouro (que já está nas Despesas)
     efeito += net[t.id];
     absorvido += absorve;
   });
   Object.keys(pool).forEach(c => { if (pool[c] > 0 && ultimo[c]) net[ultimo[c]] -= pool[c]; });
   Object.keys(net).forEach(id => { total += net[id]; });
-  return { net, total, efeito, absorvido };
+  return { net, efTx, total, efeito, absorvido };
 }
 
 // Saldo automático da Caixinha, SEQUENCIAL: a partir do primeiro mês com lançamentos, o resultado de cada mês
@@ -14151,17 +14155,20 @@ function _orcCaixaChain(d, mesKey) {
       _orcTxDespCats(t).forEach(e => { claimed[e] = true; if (txLinks[c].indexOf(e) < 0) txLinks[c].push(e); });
     });
     const ids = catIds.concat(Object.keys(inL).concat(Object.keys(carry)).filter((c, j, a) => catIds.indexOf(c) < 0 && a.indexOf(c) === j));
-    const ded = {}, over = {};
+    const ded = {}, over = {}, dedExp = {};
     ids.forEach(c => {
       let raw = 0;
+      const rawE = [];
       (inL[c] || []).forEach(e => {
         if (claimed[e]) return;
         claimed[e] = true;
-        raw += todas.filter(x => x.tipo === 'despesa' && x.mesKey === mk && x.categoriaId === e)
+        const re = todas.filter(x => x.tipo === 'despesa' && x.mesKey === mk && x.categoriaId === e)
                     .reduce((a, x) => a + (parseFloat(x.valor) || 0), 0);
+        raw += re; rawE.push([e, re]);
       });
       const disp = Math.max(0, (carry[c] || 0) + (sumNet[c] || 0));
       if (raw > 0 && disp > 0) ded[c] = Math.min(raw, disp);
+      if (ded[c] > 0) { let resto = ded[c]; rawE.forEach(p => { const a = Math.min(p[1], resto); if (a > 0) { dedExp[p[0]] = (dedExp[p[0]] || 0) + a; resto -= a; } }); }   // distribui o abatido entre as despesas vinculadas
       // excedente: despesa vinculada maior que o saldo da categoria deixa a caixinha negativa (não some)
       if (raw - (ded[c] || 0) > 0.005) over[c] = raw - (ded[c] || 0);
     });
@@ -14172,6 +14179,7 @@ function _orcCaixaChain(d, mesKey) {
         if (Math.abs(v) >= 0.005 || ded[c] > 0) out.carry[c] = v;   // saldo zerado por despesa vinculada continua visível
       });
       out.ded = ded;
+      out.dedExp = dedExp;
       out.over = over;
       out.inLinks = inL;
       break;
@@ -14203,7 +14211,7 @@ function _orcCaixaCalc(d, mesKey) {
   let ct = 0; Object.keys(carry).forEach(c => { ct += carry[c]; });
   let dedT = 0; Object.keys(ch.ded || {}).forEach(c => { dedT += ch.ded[c]; });
   // absorvido = parte das despesas vinculadas paga pela caixinha (lançamentos do mês + saldo herdado): não entra na Despesa Real
-  return { net: base.net, efeito: base.efeito, absorvido: base.absorvido + dedT, dedCarry: dedT, carry: carry, carryTotal: ct, total: base.total + ct, ded: ch.ded, over: ch.over, inLinks: ch.inLinks };
+  return { net: base.net, efTx: base.efTx, dedExp: ch.dedExp || {}, efeito: base.efeito, absorvido: base.absorvido + dedT, dedCarry: dedT, carry: carry, carryTotal: ct, total: base.total + ct, ded: ch.ded, over: ch.over, inLinks: ch.inLinks };
 }
 
 // Saldo real de cada categoria da Caixinha de Fundos no mês (igual à coluna Real do Resumo: lançado − despesas vinculadas + saldo anterior).
