@@ -5650,7 +5650,7 @@ lpAplicarLogo();
     <button class="cmp-chip" data-st="ok" onclick="cmpStatus('ok')">Comprados</button>
     <button class="orc-add-btn" onclick="cmpNovaCat()">+ Categoria</button>
     <button class="orc-add-btn" onclick="cmpNovo()">+ Item</button>
-    <button class="orc-add-btn" id="cmp-novo-ciclo" onclick="cmpNovoCiclo()" title="Volta os itens Anuais para pendente e avança o ano de referência">↻ Novo ano (Anuais)</button>
+    <button class="orc-add-btn" id="cmp-novo-ciclo" onclick="cmpNovoCiclo()" title="Avança o ano de referência. Os itens Anuais se repetem sozinhos todo ano, na mesma data, e voltam pendentes">↻ Próximo ano</button>
   </div>
 
   <div class="cmp-form" id="cmp-cat-form">
@@ -5672,7 +5672,7 @@ lpAplicarLogo();
       <label>Qtd.<input id="cmp-f-qtd" type="number" min="1" step="1" value="1"></label>
       <label>Un.<input id="cmp-f-un" type="text" maxlength="10" value="un"></label>
       <label>Preço unit. (R$)<input id="cmp-f-preco" type="number" data-money min="0" step="0.01" placeholder="0,00" onkeydown="if(event.key==='Enter')cmpSalvar()"></label>
-      <label class="cmp-f-data" title="O item vira uma linha de Despesa (com o nome dele) no Planejado do Orçamento Mensal, no mês desta data">Data prevista<input id="cmp-f-data" type="date"></label>
+      <label class="cmp-f-data" title="O item vira uma linha de Despesa (com o nome dele) no Planejado do Orçamento Mensal, no mês desta data. Em itens Anuais a data se repete todo ano (mesmo dia e mês), a partir do ano escolhido">Data prevista<input id="cmp-f-data" type="date"></label>
       <label class="cmp-f-tipo">Tipo<select id="cmp-f-tipo">
         <option value="necessidade">🧱 Necessidade</option>
         <option value="desejo">✨ Desejo</option>
@@ -6642,7 +6642,7 @@ lpAplicarLogo();
             </tr>
             <tr>
               <td><strong>Para que serve a Lista de Compras?</strong></td>
-              <td>Planeja compras com orçamento próprio e saldo. Cada item é <strong>Anual</strong> (renova todo ano), <strong>Necessidade</strong> ou <strong>Desejo</strong> — toque na etiqueta do item para trocar. No card <strong>Orçamento</strong>, o botão <strong>🔗 Vincular Caixinha</strong> usa como orçamento a soma dos saldos reais de categorias da Caixinha de Fundos (mês selecionado no Orçamento mensal), com o saldo de cada uma logo abaixo. O botão <strong>🎯 Meta de orçamento</strong> (ao lado do ano) abre uma página para definir metas de gasto de Anual, Necessidade e Desejo e compará-las com o Orçamento da lista. Marque ✓ ao comprar; o botão “↻ Novo ano” devolve os Anuais para pendente e avança o ano de referência (que também pode ser escolhido na lista suspensa). As categorias são suas: toque em “+ Categoria” para criá-las e depois escolha uma ao criar o item. Itens com <strong>Data prevista</strong> viram uma linha com o nome do item em <strong>Despesa</strong> (aba Orçamento), com o <strong>Planejado</strong> no mês da data — nome e valor vêm da lista e não são editados à mão. Na aba <strong>Tabela</strong> (modo mensal), o mês da data ganha uma etiqueta 🛒 clicável com os detalhes da compra e um campo de observações, como nos objetivos. A lista entra no desfazer, no backup .json e na sincronização do Drive.</td>
+              <td>Planeja compras com orçamento próprio e saldo. Cada item é <strong>Anual</strong> (renova todo ano), <strong>Necessidade</strong> ou <strong>Desejo</strong> — toque na etiqueta do item para trocar. No card <strong>Orçamento</strong>, o botão <strong>🔗 Vincular Caixinha</strong> usa como orçamento a soma dos saldos reais de categorias da Caixinha de Fundos (mês selecionado no Orçamento mensal), com o saldo de cada uma logo abaixo. O botão <strong>🎯 Meta de orçamento</strong> (ao lado do ano) abre uma página para definir metas de gasto de Anual, Necessidade e Desejo e compará-las com o Orçamento da lista. O <strong>ano de referência</strong> define o que a lista mostra: Necessidade e Desejo com Data prevista aparecem só no ano da data; os <strong>Anuais repetem todo ano</strong>, no mesmo dia e mês da data, a partir do ano dela, com a situação (comprado ou pendente) separada por ano, e também ganham Planejado no Orçamento e tags na Tabela em cada ano. Marque ✓ ao comprar; o botão “↻ Próximo ano” avança o ano de referência (que também pode ser escolhido na lista suspensa), e os Anuais já aparecem pendentes nele. As categorias são suas: toque em “+ Categoria” para criá-las e depois escolha uma ao criar o item. Itens com <strong>Data prevista</strong> viram uma linha com o nome do item em <strong>Despesa</strong> (aba Orçamento), com o <strong>Planejado</strong> no mês da data — nome e valor vêm da lista e não são editados à mão. Na aba <strong>Tabela</strong> (modo mensal), o mês da data ganha uma etiqueta 🛒 clicável com os detalhes da compra e um campo de observações, como nos objetivos. A lista entra no desfazer, no backup .json e na sincronização do Drive.</td>
             </tr>
             <tr>
               <td><strong>Posso usar em celular?</strong></td>
@@ -8778,7 +8778,7 @@ function renderTable() {
         return `<div class="goal-milestone-tag compra-tag${_todasOk ? ' done' : ''}" title="Clique para ver os detalhes de todas as compras do mês" style="cursor:pointer;" onclick="openCompraModal(null,'${_mk}')">🛒 Compras previstas (${_lista.length})</div>`;
       }
       return _lista
-        .map(c => `<div class="goal-milestone-tag compra-tag${c.ok ? ' done' : ''}" title="Clique para ver detalhes da compra" style="cursor:pointer;" onclick="openCompraModal('${c.id}')">🛒 ${_compraEsc(c.nome)}</div>`).join('');
+        .map(c => `<div class="goal-milestone-tag compra-tag${c.ok ? ' done' : ''}" title="Clique para ver detalhes da compra" style="cursor:pointer;" onclick="openCompraModal('${c.occ}')">🛒 ${_compraEsc(c.nome)}</div>`).join('');
     })();
 
     const periodLabel = tableView === 'mensal'
@@ -18843,6 +18843,51 @@ setInterval(function() {
   function dataBR(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
   function total(it) { return (Number(it.qtd) || 0) * (Number(it.preco) || 0); }
 
+  // ── Itens Anuais: repetem todo ano, no mesmo dia/mês da Data prevista, a partir do ano dela ────────────
+  // A situação (comprado ou não) de um Anual é guardada POR ANO em it.pg = { 'AAAA': 'data da compra' }.
+  // Necessidade/Desejo não repetem: pertencem ao ano da Data prevista (ou a todos os anos, se não têm data).
+  var HORIZ = 60;      // anos à frente em que os Anuais aparecem na Tabela de Projeção e na Agenda
+  var HORIZ_ORC = 15;  // anos à frente em que os Anuais ganham Planejado no Orçamento Mensal
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function partes(prev) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(prev || ''); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; }
+  function dataNoAno(prev, y) {   // mesmo dia/mês no ano y (29/02 vira 28/02 em ano não bissexto)
+    var p = partes(prev); if (!p) return null;
+    return y + '-' + pad2(p.m) + '-' + pad2(Math.min(p.d, new Date(y, p.m, 0).getDate()));
+  }
+  function pgDe(it) { return (it.pg && typeof it.pg === 'object') ? it.pg : {}; }
+  // Como o item aparece no ano `ano`: null se não pertence a ele; senão { prev, ok, data }
+  function ocorr(it, ano) {
+    var p = partes(it.prev);
+    if (it.tipo === 'anual') {
+      var pg = pgDe(it)[ano];
+      if (p && ano < p.y && !pg) return null;
+      return { prev: p ? dataNoAno(it.prev, ano) : null, ok: !!pg, data: pg || null };
+    }
+    if (p && p.y !== ano) return null;
+    return { prev: it.prev || null, ok: !!it.ok, data: it.ok ? (it.data || null) : null };
+  }
+  // Troca o tipo levando junto a situação do ano de referência
+  function setTipo(it, novo) {
+    if (it.tipo === novo) return;
+    var ano = String(S ? S.ano : anoAtual());
+    if (it.tipo === 'anual') { var d = pgDe(it)[ano]; it.ok = !!d; it.data = d || null; delete it.pg; }
+    else if (novo === 'anual') { it.pg = {}; if (it.ok) it.pg[ano] = it.data || hoje(); }
+    it.tipo = novo;
+  }
+  // Itens do ano de referência, já com prev/ok/data daquele ano (cópias: não alteram a lista)
+  function vis() {
+    var out = [];
+    S.itens.forEach(function(it) {
+      var o = ocorr(it, S.ano); if (!o) return;
+      var c = Object.assign({}, it); c.prev = o.prev; c.ok = o.ok; c.data = o.data; out.push(c);
+    });
+    return out;
+  }
+  function notaOcultos(V) {
+    var n = S.itens.length - V.length;
+    return n > 0 ? '<div class="cmp-empty" style="margin-top:.6rem">' + n + (n === 1 ? ' item pertence a outro ano e não aparece' : ' itens pertencem a outros anos e não aparecem') + ' em ' + S.ano + '. Troque o ano de referência para vê-' + (n === 1 ? 'lo' : 'los') + '.</div>' : '';
+  }
+
   function vazio() { return { v: 2, ano: anoAtual(), orcamento: 0, orcVinc: [], metas: { anual: 0, necessidade: 0, desejo: 0 }, cats: [], itens: [] }; }
   function normaliza(p) {
     if (!Array.isArray(p.cats)) p.cats = [];
@@ -18859,6 +18904,15 @@ setInterval(function() {
     ORDEM.forEach(function(k) { p.metas[k] = Math.max(0, Number(mt[k]) || 0); });
     var a = parseInt(p.ano, 10);
     p.ano = (a >= 2000 && a <= 2100) ? a : anoAtual();
+    p.itens.forEach(function(i) {
+      if (i.tipo !== 'anual') { delete i.pg; return; }
+      if (!i.pg || typeof i.pg !== 'object' || Array.isArray(i.pg)) {   // lista antiga: o "comprado" valia para o ano de referência
+        i.pg = {};
+        if (i.ok) i.pg[String(p.ano)] = i.data || hoje();
+        return;
+      }
+      Object.keys(i.pg).forEach(function(y) { if (!/^\d{4}$/.test(y) || !partes(i.pg[y])) delete i.pg[y]; });
+    });
     p.v = 2;
     return p;
   }
@@ -18926,8 +18980,8 @@ setInterval(function() {
   }
 
   function drawTop() {
-    var tot = 0, ok = 0;
-    S.itens.forEach(function(it) { var t = total(it); tot += t; if (it.ok) ok += t; });
+    var V = vis(), tot = 0, ok = 0;
+    V.forEach(function(it) { var t = total(it); tot += t; if (it.ok) ok += t; });
     var vd = vincDados();
     var orc = vd.vinculado ? Math.max(0, vd.soma) : (Number(S.orcamento) || 0);
     var pend = tot - ok, saldo = orc - tot;
@@ -18945,11 +18999,11 @@ setInterval(function() {
     el('cmp-bar').innerHTML =
       '<i style="width:' + (ok / base * 100).toFixed(2) + '%;background:var(--green)"></i>' +
       '<i style="width:' + (pend / base * 100).toFixed(2) + '%;background:' + (tot > orc && orc > 0 ? 'var(--red)' : 'var(--gold)') + ';opacity:.75"></i>';
-    var qtdOk = S.itens.filter(function(i) { return i.ok; }).length;
-    el('cmp-bar-lbl').innerHTML = '<span>' + qtdOk + ' de ' + S.itens.length + ' itens comprados</span><span>' +
+    var qtdOk = V.filter(function(i) { return i.ok; }).length;
+    el('cmp-bar-lbl').innerHTML = '<span>' + qtdOk + ' de ' + V.length + ' itens comprados em ' + S.ano + '</span><span>' +
       (orc > 0 ? (tot / orc * 100).toFixed(0) + '% do orçamento planejado' + (tot > orc ? ' — acima do orçamento' : '') : 'Defina um orçamento para acompanhar o saldo') + '</span>';
     el('cmp-tipos').innerHTML = ORDEM.map(function(k) {
-      var its = S.itens.filter(function(i) { return i.tipo === k; });
+      var its = V.filter(function(i) { return i.tipo === k; });
       var p = its.filter(function(i) { return !i.ok; }).reduce(function(a, i) { return a + total(i); }, 0);
       return '<button class="cmp-tipo-card' + (F.tipo === k ? ' on' : '') + '" onclick="cmpTipoFiltro(\'' + k + '\')"><b style="color:' + TIPOS[k].c + '">' + TIPOS[k].i + ' ' + TIPOS[k].l + '</b><span>' + brl(p) + '</span><small>' + its.length + ' ite' + (its.length === 1 ? 'm' : 'ns') + ' · pendente</small></button>';
     }).join('');
@@ -18957,7 +19011,8 @@ setInterval(function() {
 
   function drawList() {
     var q = F.q.trim().toLowerCase();
-    var its = S.itens.filter(function(i) {
+    var V = vis();
+    var its = V.filter(function(i) {
       if (F.tipo !== 'todos' && i.tipo !== F.tipo) return false;
       if (F.st === 'pend' && i.ok) return false;
       if (F.st === 'ok' && !i.ok) return false;
@@ -18971,7 +19026,7 @@ setInterval(function() {
       return (x < 0 ? 9999 : x) - (y < 0 ? 9999 : y);
     });
     if (!cats.length) {
-      el('cmp-list').innerHTML = '<div class="cmp-empty">' + (S.itens.length ? 'Nenhum item neste filtro.' : (S.cats.length ? 'Sua lista está vazia. Toque em “+ Item” para começar.' : 'Sua lista está vazia. Toque em “+ Categoria” para criar uma e depois toque em “+ Item”.')) + '</div>';
+      el('cmp-list').innerHTML = '<div class="cmp-empty">' + (V.length ? 'Nenhum item neste filtro.' : S.itens.length ? 'Nenhum item previsto para ' + S.ano + ' (há itens de outros anos). Troque o ano de referência acima.' : (S.cats.length ? 'Sua lista está vazia. Toque em “+ Item” para começar.' : 'Sua lista está vazia. Toque em “+ Categoria” para criar uma e depois toque em “+ Item”.')) + '</div>';
       return;
     }
     el('cmp-list').innerHTML = cats.map(function(c) {
@@ -18988,12 +19043,12 @@ setInterval(function() {
             '<button class="cmp-ico" onclick="cmpEditar(\'' + i.id + '\')" aria-label="Editar">✎</button>' +
             '<button class="cmp-ico' + (armed === 'it:' + i.id ? ' arm' : '') + '" onclick="cmpExcluir(\'' + i.id + '\')" aria-label="Excluir" title="Excluir item">' + (armed === 'it:' + i.id ? 'Excluir?' : '✕') + '</button></div>';
         }).join('') + '</div>';
-    }).join('');
+    }).join('') + notaOcultos(V);
   }
 
   function drawCats() {
     // ano de referência
-    var sel = el('cmp-ano'), a = S.ano, ini = Math.min(anoAtual() - 3, a), fim = Math.max(anoAtual() + 8, a), o = '';
+    var sel = el('cmp-ano'), a = S.ano, ini = Math.min(anoAtual() - 3, a), fim = Math.max(anoAtual() + 10, a), o = '';
     for (var y = ini; y <= fim; y++) o += '<option value="' + y + '"' + (y === a ? ' selected' : '') + '>' + y + '</option>';
     sel.innerHTML = o;
     // categorias criadas
@@ -19034,9 +19089,15 @@ setInterval(function() {
       var temTx = function(id) { return tx.some(function(t) { return t.categoriaId === id; }); };
       var itens = {}, comprado = {};
       tx.forEach(function(t) { if (t.cmpItemId) comprado[t.cmpItemId] = true; });   // itens marcados como comprados (lançados em Saídas de Despesa)
-      load().itens.forEach(function(it) {
-        var m = /^(\d{4}-\d{2})-\d{2}$/.exec(it.prev || ''), t = total(it), plano = {};
-        if (m && t > 0) plano[m[1]] = Math.round(t * 100) / 100;   // Planejado só no mês da data prevista
+      var L = load(), fimOrc = Math.min(2100, Math.max(anoAtual(), L.ano) + HORIZ_ORC);
+      L.itens.forEach(function(it) {
+        var m = /^(\d{4}-\d{2})-\d{2}$/.exec(it.prev || ''), t = total(it), plano = {}, p0 = partes(it.prev);
+        if (m && t > 0) {
+          var v = Math.round(t * 100) / 100;
+          if (it.tipo === 'anual') {   // Anual: Planejado no mesmo mês de cada ano, a partir do ano da data
+            for (var y = p0.y; y <= fimOrc; y++) plano[dataNoAno(it.prev, y).slice(0, 7)] = v;
+          } else plano[m[1]] = v;      // demais: Planejado só no mês da data prevista
+        }
         if ((m && t > 0) || comprado[it.id]) itens[it.id] = { plano: plano, nome: String(it.nome || '').trim() || 'Item' };
       });
       var mudou = false, vistos = {};
@@ -19071,14 +19132,20 @@ setInterval(function() {
   window.lpComprasMapa = function() {
     var out = { mes: {}, ano: {}, itens: {} };
     load().itens.forEach(function(it) {
-      var m = /^(\d{4})-(\d{2})-\d{2}$/.exec(it.prev || '');
-      if (!m) return;
-      var T = TIPOS[it.tipo] || TIPOS.desejo;
-      var o = { id: it.id, nome: it.nome, cat: it.cat, qtd: Number(it.qtd) || 0, un: it.un || 'un', preco: Number(it.preco) || 0,
-        total: total(it), mes: m[1] + '-' + m[2], prev: it.prev, tipoLabel: T.i + ' ' + T.l, ok: !!it.ok, data: it.data || null, obs: it.obs || '' };
-      out.itens[o.id] = o;
-      (out.mes[o.mes] = out.mes[o.mes] || []).push(o);
-      (out.ano[m[1]] = out.ano[m[1]] || []).push(o);
+      var p = partes(it.prev); if (!p) return;
+      var T = TIPOS[it.tipo] || TIPOS.desejo, anos = [];
+      if (it.tipo === 'anual') {   // repete todo ano; anos já comprados antes da data continuam aparecendo
+        for (var y = p.y, fim = Math.min(2100, Math.max(anoAtual(), p.y) + HORIZ); y <= fim; y++) anos.push(y);
+        Object.keys(pgDe(it)).forEach(function(k) { if (anos.indexOf(+k) < 0) anos.push(+k); });
+      } else anos.push(p.y);
+      anos.forEach(function(y) {
+        var oc = ocorr(it, y); if (!oc || !oc.prev) return;
+        var o = { id: it.id, occ: it.id + '@' + y, nome: it.nome, cat: it.cat, qtd: Number(it.qtd) || 0, un: it.un || 'un', preco: Number(it.preco) || 0,
+          total: total(it), mes: oc.prev.slice(0, 7), prev: oc.prev, tipoLabel: T.i + ' ' + T.l, ok: oc.ok, data: oc.data, obs: it.obs || '' };
+        out.itens[o.occ] = o;   // chave = item + ano (um Anual tem uma ocorrência por ano)
+        (out.mes[o.mes] = out.mes[o.mes] || []).push(o);
+        (out.ano[String(y)] = out.ano[String(y)] || []).push(o);
+      });
     });
     var cmp = function(a, b) { return a.prev < b.prev ? -1 : a.prev > b.prev ? 1 : 0; };
     Object.keys(out.mes).forEach(function(k) { out.mes[k].sort(cmp); });
@@ -19111,7 +19178,10 @@ setInterval(function() {
   window.cmpBusca = function(v) { F.q = v || ''; drawList(); };
   window.cmpStatus = function(s) { F.st = s; drawChips(); drawList(); };
   // Usado pelo botão "↗ Ver" da Agenda: limpa os filtros, rola até o item e o destaca por instantes.
-  window.cmpIrItem = function(id) {
+  window.cmpIrItem = function(id, ano) {
+    if (!S) S = load();
+    var a = parseInt(ano, 10);
+    if (a >= 2000 && a <= 2100 && a !== S.ano) { S.ano = a; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }   // mostra o ano da ocorrência
     F.tipo = 'todos'; F.st = 'todos'; F.q = '';
     var b = el('cmp-busca'); if (b) b.value = '';
     drawChips(); drawList();
@@ -19147,18 +19217,23 @@ setInterval(function() {
   }
   window.cmpToggle = function(id) {
     var it = find(id); if (!it) return;
-    var antes = it.data;
-    it.ok = !it.ok; it.data = it.ok ? hoje() : null;
+    var o = ocorr(it, S.ano); if (!o) return;
+    var antes = o.data, novoOk = !o.ok, nova = novoOk ? hoje() : null;
+    if (it.tipo === 'anual') {   // Anual: a compra vale só para o ano de referência
+      if (!it.pg) it.pg = {};
+      if (novoOk) it.pg[String(S.ano)] = nova; else delete it.pg[String(S.ano)];
+    } else { it.ok = novoOk; it.data = nova; }
+    var vm = Object.assign({}, it, { ok: novoOk, data: nova, prev: o.prev });
     var lancou = false;
-    try { if (it.ok) lancou = lancarCompra(it); else desfazerCompra(it.id, antes); } catch (e) { console.warn('Compra → Despesa:', e); }
+    try { if (novoOk) lancou = lancarCompra(vm); else desfazerCompra(it.id, antes); } catch (e) { console.warn('Compra → Despesa:', e); }
     save();   // sincroniza a linha do item no Orçamento
     try { if (typeof window.renderOrcamento === 'function') window.renderOrcamento(); } catch (e) {}
     if (lancou && typeof _lpToast === 'function') {
-      var pm = /^(\d{4}-\d{2})/.exec(it.prev || ''), mr = it.data.slice(0, 7);
+      var pm = /^(\d{4}-\d{2})/.exec(o.prev || ''), mr = nova.slice(0, 7);
       _lpToast(pm && pm[1] !== mr ? 'Compra lançada em Despesas de ' + mesBR(mr) + ' (previsto: ' + mesBR(pm[1]) + ')' : 'Compra lançada em Despesas de ' + mesBR(mr));
     }
   };
-  window.cmpCiclo = function(id) { var it = find(id); if (!it) return; it.tipo = ORDEM[(ORDEM.indexOf(it.tipo) + 1) % ORDEM.length]; save(); };
+  window.cmpCiclo = function(id) { var it = find(id); if (!it) return; setTipo(it, ORDEM[(ORDEM.indexOf(it.tipo) + 1) % ORDEM.length]); save(); };
   // Exclusão em dois toques (o 1º arma o botão, o 2º confirma). Não usa confirm(), que alguns
   // navegadores/PWAs bloqueiam em silêncio — era isso que fazia o ✕ "não funcionar".
   window.cmpExcluir = function(id) {
@@ -19220,19 +19295,9 @@ setInterval(function() {
     if (typeof _lpToast === 'function') _lpToast('Categoria excluída');
   };
   window.cmpNovoCiclo = function() {
-    var n = S.itens.filter(function(i) { return i.tipo === 'anual' && i.ok; }).length;
-    if (!n) { if (typeof _lpToast === 'function') _lpToast('Nenhum item Anual comprado para reiniciar'); return; }
-    if (armed !== 'ciclo') {
-      armed = 'ciclo'; clearTimeout(armT);
-      var b = el('cmp-novo-ciclo'); b.textContent = 'Reiniciar ' + n + ' Anual(is) e ir para ' + (S.ano + 1) + '?';
-      armT = setTimeout(function() { armed = null; b.textContent = '↻ Novo ano (Anuais)'; }, 4000);
-      return;
-    }
-    desarma();
-    el('cmp-novo-ciclo').textContent = '↻ Novo ano (Anuais)';
-    S.itens.forEach(function(i) { if (i.tipo === 'anual') { i.ok = false; i.data = null; } });
-    S.ano = Math.min(2100, S.ano + 1);
-    save();
+    if (S.ano >= 2100) return;
+    S.ano += 1; save();
+    if (typeof _lpToast === 'function') _lpToast('Ano de referência: ' + S.ano + ' — os Anuais voltam pendentes');
   };
 
   function abrirForm(it) {
@@ -19270,15 +19335,18 @@ setInterval(function() {
       prev: el('cmp-f-data').value || null,
       tipo: el('cmp-f-tipo').value
     };
-    var it = editId ? find(editId) : null;
-    if (it) { Object.assign(it, d); }
-    else { d.id = uid(); d.ok = false; d.data = null; S.itens.push(d); }
+    var it = editId ? find(editId) : null, ref;
+    if (it) { var tp = d.tipo; delete d.tipo; Object.assign(it, d); setTipo(it, tp); ref = it; }
+    else { d.id = uid(); d.ok = false; d.data = null; if (d.tipo === 'anual') d.pg = {}; S.itens.push(d); ref = d; }
     var wasEdit = !!it;
     editId = null;
     if (wasEdit) { el('cmp-form').classList.remove('open'); }
     else { el('cmp-f-nome').value = ''; el('cmp-f-preco').value = ''; el('cmp-f-data').value = ''; el('cmp-f-qtd').value = 1; el('cmp-f-nome').focus(); }
     save();
-    if (typeof _lpToast === 'function') _lpToast(wasEdit ? 'Item atualizado' : 'Item adicionado');
+    if (typeof _lpToast === 'function') {
+      var py = partes(ref.prev);
+      _lpToast(!ocorr(ref, S.ano) && py ? (wasEdit ? 'Item atualizado' : 'Item adicionado') + ' em ' + py.y + ' (ano de referência atual: ' + S.ano + ')' : (wasEdit ? 'Item atualizado' : 'Item adicionado'));
+    }
   };
 
   // ── Meta de orçamento: metas por tipo (Anual / Necessidade / Desejo) comparadas com o card Orçamento ──
@@ -19820,7 +19888,7 @@ setInterval(function() {
     try {
       var mp = typeof window.lpComprasMapa === 'function' ? window.lpComprasMapa() : null;
       ((mp && mp.mes[mesKey()]) || []).forEach(function(c) {
-        out.push({ tipo: 'cp', id: c.id, k: c.prev, hora: '', titulo: c.nome, ok: !!c.ok, total: c.total });
+        out.push({ tipo: 'cp', id: c.id, occ: c.occ, k: c.prev, hora: '', titulo: c.nome, ok: !!c.ok, total: c.total });
       });
     } catch (e) {}
     try {
@@ -19899,9 +19967,9 @@ setInterval(function() {
     var dia = comDia ? '<span class="ag-d" onclick="agendaSel(\'' + it.k + '\')">' + DOW[new Date(+it.k.slice(0, 4), +it.k.slice(5, 7) - 1, +it.k.slice(8, 10)).getDay()] + ' ' + it.k.slice(8, 10) + '</span>' : '';
     if (it.tipo === 'cp') {
       return '<div class="ag-row cpr src-cp' + (it.ok ? ' ok' : '') + (comDia && it.k === sel ? ' diasel' : '') + '">' + dia + '<span class="ag-h"></span>' +
-        '<span class="ag-t" data-id="' + esc(it.id) + '" onclick="agendaCompra(this.dataset.id)">🛒 ' + esc(it.titulo) + '</span>' +
+        '<span class="ag-t" data-id="' + esc(it.occ || it.id) + '" onclick="agendaCompra(this.dataset.id)">🛒 ' + esc(it.titulo) + '</span>' +
         '<span class="ag-v">' + brl(it.total) + '</span><span class="ag-tag cp">' + (it.ok ? 'comprado' : 'compra') + '</span>' +
-        '<button type="button" class="ag-go" data-go="cp" data-id="' + esc(it.id) + '" onclick="agendaIr(this)" title="Ver na Lista de Compras" aria-label="Ver na Lista de Compras">↗ Ver</button></div>';
+        '<button type="button" class="ag-go" data-go="cp" data-id="' + esc(it.id) + '" data-ano="' + it.k.slice(0, 4) + '" onclick="agendaIr(this)" title="Ver na Lista de Compras" aria-label="Ver na Lista de Compras">↗ Ver</button></div>';
     }
     if (it.tipo === 'dv') {
       return '<div class="ag-row src-dv' + (comDia && it.k === sel ? ' diasel' : '') + '">' + dia + '<span class="ag-h"></span>' +
@@ -20074,7 +20142,7 @@ setInterval(function() {
         setTimeout(function() { if (typeof openAtivosModal === 'function') openAtivosModal('dividendos'); }, 150);
       } else if (k === 'cp') {
         showTab('tab-compras');
-        setTimeout(function() { if (typeof window.cmpIrItem === 'function') window.cmpIrItem(b.dataset.id); }, 150);
+        setTimeout(function() { if (typeof window.cmpIrItem === 'function') window.cmpIrItem(b.dataset.id, b.dataset.ano); }, 150);
       } else if (k === 'tab') {
         irTabela(+b.dataset.a, +b.dataset.m);
       } else if (k === 'meta') {
