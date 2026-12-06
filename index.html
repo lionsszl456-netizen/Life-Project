@@ -11925,6 +11925,88 @@ function _gdLS_get(k) { try { return localStorage.getItem(k); } catch(e) { retur
 function _gdLS_set(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
 function _gdLS_rm(k) { try { localStorage.removeItem(k); } catch(e) {} }
 
+// ── Login com renovação automática (Worker do Cloudflare guarda o refresh token) ─────────────────────────
+// O Google dá um "code" no popup do login; o Worker troca por access token + refresh token e guarda o refresh token no servidor.
+// Este aparelho guarda só o "sid" (gd_sid). Depois, cada renovação (a cada ~1 h e ao abrir o app) é uma chamada ao Worker:
+// NENHUMA janela/tela do Google aparece. Se o Worker não responder ou o Google não liberar a renovação, vale o fluxo antigo.
+// Endereço fixo de propósito (não vem do backup nem da nuvem): o "code" do Google nunca pode ser enviado a outro servidor.
+const GD_AUTH_URL = 'https://lp-push.lionsszl456.workers.dev';   // vazio = desliga e volta ao comportamento antigo
+let _gdCodeClient = null;
+let _gdWorkerBad = false;      // o Worker falhou no login desta sessão: o próximo "Entrar" usa o fluxo antigo
+let _gdRefreshP = null;        // renovação em andamento (evita pedidos duplicados)
+function _gdAuthOn() { return !!GD_AUTH_URL && !_gdWorkerBad; }
+
+async function _gdWorkerPost(path, body, ms) {
+  const ctl = new AbortController(), t = setTimeout(function() { ctl.abort(); }, ms || 15000);
+  try {
+    const r = await fetch(GD_AUTH_URL.replace(/\/+$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+    let j = {}; try { j = await r.json(); } catch(e) {}
+    return { ok: r.ok, status: r.status, j: j };
+  } finally { clearTimeout(t); }
+}
+
+// 'ok' = token novo · 'revogado' = login perdido (precisa de novo login) · 'rede' = Worker/sinal indisponível (tenta de novo depois)
+function _gdWorkerRefresh() {
+  if (_gdRefreshP) return _gdRefreshP;
+  if (!_gdLS_get('gd_sid')) return Promise.resolve('revogado');
+  _gdRefreshP = (async function() {
+    try {
+      const x = await _gdWorkerPost('/auth/refresh', { sid: _gdLS_get('gd_sid') });
+      if (x.ok && x.j.access_token) {
+        _gdAccessToken = x.j.access_token;
+        _gdTokenExpiresAt = Date.now() + (parseInt(x.j.expires_in, 10) || 3300) * 1000;
+        _gdSaveToken();
+        return 'ok';
+      }
+      if (x.status === 401) { _gdLS_rm('gd_sid'); return 'revogado'; }
+      return 'rede';
+    } catch(e) { return 'rede'; }
+    finally { setTimeout(function() { _gdRefreshP = null; }, 0); }
+  })();
+  return _gdRefreshP;
+}
+
+function _gdInitCodeClient() {
+  if (_gdCodeClient) return true;
+  if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2 || !google.accounts.oauth2.initCodeClient) { _gdLoadGis(); return false; }
+  const email = _gdLS_get('gd_email');
+  const cfg = { client_id: GD_CLIENT_ID, scope: GD_SCOPES, ux_mode: 'popup', callback: _gdOnCode, error_callback: _gdOnTokenError };
+  if (email) cfg.login_hint = email; else cfg.select_account = true;
+  _gdCodeClient = google.accounts.oauth2.initCodeClient(cfg);
+  return true;
+}
+
+// Abre o login por "code". Sem toque do usuário o navegador bloquearia o popup: nesse caso devolve false (segue o fluxo antigo/espera um toque).
+function _gdRequestCode(interactive) {
+  if (!interactive && !(navigator.userActivation && navigator.userActivation.isActive)) return false;
+  if (!_gdInitCodeClient()) return false;
+  _gdInteractive = !!interactive;
+  _gdCodeClient.requestCode();
+  return true;
+}
+
+function _gdOnCode(resp) {
+  if (!resp || resp.error || !resp.code) { _gdOnTokenError(resp || { type: 'sem_codigo' }); return; }
+  _gdWorkerPost('/auth/code', { code: resp.code, sid: _gdLS_get('gd_sid') || undefined }, 20000).then(function(x) {
+    if (!x.ok || !x.j.access_token) {
+      if (x.status >= 500 || x.j.erro === 'sem_segredo') _gdWorkerBad = true;   // Worker sem configuração/fora do ar: próximo "Entrar" usa o fluxo antigo
+      console.error('Login (Worker):', x.status, x.j);
+      _gdOnTokenError({ type: x.j.erro === 'escopo' ? 'Marque a permissão do Drive na tela do Google e tente de novo' : 'Servidor de login indisponível — toque em "Entrar com Google" de novo' });
+      return;
+    }
+    if (x.j.sid) _gdLS_set('gd_sid', x.j.sid);
+    else {   // entrou, mas o Google não liberou a renovação automática
+      console.warn('Login: o Google não emitiu refresh token — revogue o acesso do app na conta Google e entre de novo.');
+      try { if (typeof _lpToast === 'function') _lpToast('⚠ Entrou, mas sem renovação automática (veja o passo a passo)'); } catch(e) {}
+    }
+    _gdOnToken({ access_token: x.j.access_token, expires_in: x.j.expires_in });
+  }).catch(function(e) {
+    console.error('Login (Worker):', e);
+    _gdWorkerBad = true;
+    _gdOnTokenError({ type: 'Servidor de login indisponível — toque em "Entrar com Google" de novo' });
+  });
+}
+
 function _gdSetStatus(title, sub, dotColor) {
   const t = document.getElementById('gd-status-title');
   const s2 = document.getElementById('gd-status-sub');
@@ -12066,6 +12148,8 @@ async function _gdCheckAccount() {
 }
 
 function _gdRequestToken(interactive) {
+  // Com o Worker ligado: login explícito (botão) ou primeiro toque de quem ainda não tem renovação automática → fluxo por "code"
+  if (_gdAuthOn() && (interactive || !_gdLS_get('gd_sid')) && _gdRequestCode(interactive)) return true;
   if (!_gdInitTokenClient()) return false;
   _gdInteractive = !!interactive;
   const email = _gdLS_get('gd_email');
@@ -12089,6 +12173,9 @@ function gdConnect(interactive) {
 }
 
 function gdDisconnect() {
+  try { const sid = _gdLS_get('gd_sid'); if (sid && GD_AUTH_URL) _gdWorkerPost('/auth/logout', { sid: sid }, 8000).catch(function() {}); } catch(e) {}
+  _gdLS_rm('gd_sid');
+  _gdCodeClient = null;
   try {
     if (_gdAccessToken && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(_gdAccessToken, function(){});
   } catch(e) {}
@@ -12119,8 +12206,18 @@ async function _gdEnsureToken(force) {
   if (_gdWaiter) {
     return new Promise(function(res) { const prev = _gdWaiter; _gdWaiter = function(v) { prev(v); res(v); }; });
   }
+  if (_gdAuthOn() && _gdLS_get('gd_sid')) {
+    const r = await _gdWorkerRefresh();
+    if (r === 'ok') { _gdSetConnectedUI(true); return true; }
+    if (r === 'rede') {   // Worker/sinal fora: não abre janela do Google; mostra "sem conexão" e tenta de novo em 20 s
+      _gdStatusOffline();
+      clearTimeout(_gdPushTimer); _gdPushTimer = setTimeout(function() { gdSyncNow(true); }, 20000);
+      return false;
+    }
+    // 'revogado': o acesso foi cancelado/expirou — cai no fluxo abaixo (espera um toque e pede o login de novo)
+  }
   if (_gdGestureArmed) return false;
-  if (!_gdInitTokenClient()) return false;
+  if (!_gdInitTokenClient() && !(_gdAuthOn() && !_gdLS_get('gd_sid') && _gdInitCodeClient())) return false;
   const ok = await new Promise(function(resolve) {
     const timer = setTimeout(function() { if (_gdWaiter) { _gdWaiter = null; resolve(false); } }, 30000);
     _gdWaiter = function(v) { clearTimeout(timer); resolve(v); };
@@ -12574,6 +12671,7 @@ function _gdTryAutoConnect() {
     return;
   }
   if (email) _gdSetStatus('Reconectando...', email, 'var(--gold)');
+  if (_gdAuthOn() && _gdLS_get('gd_sid')) { gdSyncNow(true); return; }   // renova pelo Worker, sem esperar nem abrir o Google
   if (_gdInitTokenClient()) gdSyncNow(true);
   else setTimeout(_gdTryAutoConnect, navigator.onLine ? 400 : 3000);
 }
