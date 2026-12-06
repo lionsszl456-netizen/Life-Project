@@ -27,6 +27,18 @@
 })();
 </script>
 <script>
+// ══ SEM ZOOM POR PINÇA (exceto no Mapa Visual) ══════════════════════════════
+// O zoom do navegador (pinça no celular, Ctrl + roda/pinça do touchpad no computador) fica desligado em todas as abas.
+// O quadro branco do Mapa Visual (#hc-map, na Central de Ajuda) tem o zoom próprio e continua funcionando.
+(function() {
+  function noMapa(t) { try { return !!(t && t.closest && t.closest('#hc-map')); } catch (e) { return false; } }
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(g) {          // Safari do iPhone/iPad
+    document.addEventListener(g, function(e) { if (!noMapa(e.target)) e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener('wheel', function(e) { if (e.ctrlKey && !noMapa(e.target)) e.preventDefault(); }, { passive: false });   // pinça do touchpad
+})();
+</script>
+<script>
 // ══ LPX · PROTEÇÃO DOS DADOS ═════════════════════════════════════════════════
 // Cofre AES-256-GCM no lugar do localStorage em texto puro, senha (PBKDF2 600k), biometria (WebAuthn+PRF),
 // recuperação pela conta Google (arquivo na pasta privada do app no Drive) e backup do Drive criptografado.
@@ -354,7 +366,7 @@
 </script>
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Life Project — Projeção de Patrimônio</title>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#07090d">
@@ -2711,6 +2723,8 @@ body:has(#tab-tabela.active){
   animation: none !important;
 }
 /* Reabertura dentro do tempo de bloqueio: sem apresentação, o app já aparece pronto */
+/* Sem zoom por pinça nas abas do app (só o quadro branco do Mapa Visual, na Ajuda, tem zoom próprio) */
+html, body{ touch-action: pan-x pan-y; }
 html.lp-skip-splash #splash{ display: none !important; }
 html.lp-skip-splash #app-shell{ opacity: 1; transform: none; pointer-events: auto; transition: none; }
 
