@@ -14768,17 +14768,17 @@ function _renderOrcTransacoes() {
 }
 
 // Botão "Mostrar despesas vinculadas" por linha da Caixinha (Transações): só existe se a linha tem despesas vinculadas.
-const _orcVincAbertos = new Set();
+function _orcVincSet() { return window.__orcVincAbertos || (window.__orcVincAbertos = new Set()); }   // sem const/let: o Orçamento pode ser desenhado antes desta linha rodar
 function orcToggleVincRow(key, btn) {
-  const abre = !_orcVincAbertos.has(key);
-  if (abre) _orcVincAbertos.add(key); else _orcVincAbertos.delete(key);
+  const set = _orcVincSet(), abre = !set.has(key);
+  if (abre) set.add(key); else set.delete(key);
   const box = btn.parentNode.querySelector('.orc-vinc-chips');
   if (box) box.style.display = abre ? '' : 'none';
   btn.textContent = abre ? 'Ocultar despesas vinculadas' : 'Mostrar despesas vinculadas';
 }
 function _orcVincBloco(key, chipsHtml, selectHtml) {
   if (!chipsHtml) return selectHtml;
-  const aberto = _orcVincAbertos.has(key);
+  const aberto = _orcVincSet().has(key);
   return selectHtml
     + `<button type="button" class="orc-add-btn gold" style="display:block;margin-top:0.25rem;font-size:0.62rem;padding:0.2rem 0.5rem;" onclick="orcToggleVincRow('${key}',this)">${aberto ? 'Ocultar' : 'Mostrar'} despesas vinculadas</button>`
     + `<div class="orc-vinc-chips" style="margin:0.3rem 0 0;${aberto ? '' : 'display:none;'}">${chipsHtml}</div>`;
