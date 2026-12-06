@@ -1,6 +1,6 @@
 /* Life Project — service worker
    Para publicar uma versão nova do app, troque o número em CACHE (ex.: v2). */
-const CACHE = 'life-project-v153';
+const CACHE = 'life-project-v154';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-notif.png'];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 

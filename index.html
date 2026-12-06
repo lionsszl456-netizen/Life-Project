@@ -4478,7 +4478,6 @@ select.sel-tx:focus, .orc-tx-table input.field-date:focus, .orc-tx-table input.f
 .orc-tx-section:has(#inv-add-tipo option[value="perda"]:checked) #inv-add-valor,
 .orc-tx-section:has(#inv-add-tipo option[value="saida"]:checked) #inv-add-valor{ color: var(--red2) !important; }
 select.sel-tx option{ background-color: #000 !important; color: #fff !important; }
-.orc-tx-table.vinc-oculto .col-vinc{ display:none; }
 .orc-vinc-chips{ display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; }
 .orc-vinc-chip{ display:inline-flex; align-items:center; gap:2px; max-width:100%; padding:1px 3px 1px 7px; border-radius:999px; background:rgba(232,201,122,0.12); border:1px solid rgba(232,201,122,0.35); color:var(--gold2); font-size:0.62rem; line-height:1.5; }
 .orc-vinc-nome{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:110px; }
@@ -5457,18 +5456,15 @@ lpAplicarLogo();
     <div class="orc-tx-section">
       <div class="orc-section-hdr gold">
         <span class="orc-section-title">🪙 Caixinha de Fundos</span>
-        <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;">
-          <button class="orc-add-btn gold" id="orc-vinc-toggle-btn" onclick="orcToggleVincTx()" title="Mostrar ou ocultar a coluna Vincular Despesas">Mostrar despesas vinculadas</button>
-          <button class="orc-add-btn gold" onclick="orcAddTx('caixinha')">+ Lançar</button>
-        </div>
+        <button class="orc-add-btn gold" onclick="orcAddTx('caixinha')">+ Lançar</button>
       </div>
       <div class="orc-table-wrap">
-        <table class="orc-tx-table vinc-oculto" id="orc-tx-caixinha-table">
+        <table class="orc-tx-table" id="orc-tx-caixinha-table">
           <thead>
             <tr>
               <th style="min-width:80px">Data</th>
               <th style="min-width:120px">Categoria</th>
-              <th class="col-vinc" style="min-width:170px">Vincular Despesas</th>
+              <th style="min-width:170px">Vincular Despesas</th>
               <th style="min-width:90px;text-align:right">Valor (R$)</th>
               <th style="min-width:90px;text-align:right">Soma Despesa</th>
               <th style="min-width:80px;text-align:right">Diferença</th>
@@ -14771,19 +14767,21 @@ function _renderOrcTransacoes() {
   _renderTxTable('despesa',  'orc-tx-despesa-body',  'orc-tx-despesa-total');
 }
 
-// Mostrar/ocultar a coluna "Vincular Despesas" da Caixinha de Fundos (Transações). Padrão: oculta.
-function _orcAplicaVincTx() {
-  let vis = false;
-  try { vis = localStorage.getItem('orc_vinc_tx_visivel') === '1'; } catch (e) {}
-  const tb = document.getElementById('orc-tx-caixinha-table');
-  if (tb) tb.classList.toggle('vinc-oculto', !vis);
-  const bt = document.getElementById('orc-vinc-toggle-btn');
-  if (bt) bt.textContent = vis ? 'Ocultar despesas vinculadas' : 'Mostrar despesas vinculadas';
+// Botão "Mostrar despesas vinculadas" por linha da Caixinha (Transações): só existe se a linha tem despesas vinculadas.
+const _orcVincAbertos = new Set();
+function orcToggleVincRow(key, btn) {
+  const abre = !_orcVincAbertos.has(key);
+  if (abre) _orcVincAbertos.add(key); else _orcVincAbertos.delete(key);
+  const box = btn.parentNode.querySelector('.orc-vinc-chips');
+  if (box) box.style.display = abre ? '' : 'none';
+  btn.textContent = abre ? 'Ocultar despesas vinculadas' : 'Mostrar despesas vinculadas';
 }
-function orcToggleVincTx() {
-  let vis = false;
-  try { vis = localStorage.getItem('orc_vinc_tx_visivel') === '1'; localStorage.setItem('orc_vinc_tx_visivel', vis ? '0' : '1'); } catch (e) {}
-  _orcAplicaVincTx();
+function _orcVincBloco(key, chipsHtml, selectHtml) {
+  if (!chipsHtml) return selectHtml;
+  const aberto = _orcVincAbertos.has(key);
+  return selectHtml
+    + `<button type="button" class="orc-add-btn gold" style="display:block;margin-top:0.25rem;font-size:0.62rem;padding:0.2rem 0.5rem;" onclick="orcToggleVincRow('${key}',this)">${aberto ? 'Ocultar' : 'Mostrar'} despesas vinculadas</button>`
+    + `<div class="orc-vinc-chips" style="margin:0.3rem 0 0;${aberto ? '' : 'display:none;'}">${chipsHtml}</div>`;
 }
 
 function _renderTxTable(tipo, bodyId, totalId) {
@@ -14829,7 +14827,7 @@ function _renderTxTable(tipo, bodyId, totalId) {
       tr.innerHTML = `
         <td style="font-size:0.62rem;color:var(--text3);">auto</td>
         <td style="font-size:0.7rem;">${_escHtml(nome)}</td>
-        <td class="col-vinc">${vincAuto ? `<div class="orc-vinc-chips">${vincAuto}</div>` : ''}${autoSel}</td>
+        <td>${_orcVincBloco('auto-' + c, vincAuto, autoSel)}</td>
         <td style="text-align:right;white-space:nowrap;"><span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;font-weight:700;color:${cor};">${v >= 0 ? '+' : ''}${_orcFmt(v)}</span></td>
         <td style="text-align:right;white-space:nowrap;">${dedC > 0 ? `<span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--red2);" title="Despesas vinculadas deste mês, já descontadas do saldo automático">${_orcFmt(dedC)}</span>` : '<span style="color:var(--text4);font-size:0.65rem;">—</span>'}</td>
         <td style="text-align:right"><span style="color:var(--text4);font-size:0.65rem;">—</span></td>
@@ -14914,11 +14912,10 @@ function _renderTxTable(tipo, bodyId, totalId) {
             ${caixaOpts}
           </select>
         </td>
-        <td class="col-vinc">
-          ${vincChips ? `<div class="orc-vinc-chips">${vincChips}</div>` : ''}
-          <select class="field-sel sel-tx" style="font-size:0.65rem;" onchange="orcTxDespLink('${tx.id}',this.value)" title="Vincular uma ou mais categorias de Saídas de Despesa">
+        <td>
+          ${_orcVincBloco(tx.id, vincChips, `<select class="field-sel sel-tx" style="font-size:0.65rem;" onchange="orcTxDespLink('${tx.id}',this.value)" title="Vincular uma ou mais categorias de Saídas de Despesa">
             ${despesaOpts}
-          </select>
+          </select>`)}
         </td>
         <td style="text-align:right">
           <input class="orc-tx-val caixinha" type="number" data-money min="0" step="0.01"
@@ -14968,7 +14965,6 @@ function _renderTxTable(tipo, bodyId, totalId) {
   const total = isCaixinha ? cxTab.total : txs.reduce((s, t) => s + (parseFloat(t.valor) || 0), 0);
   const elTot = document.getElementById(totalId);
   if (elTot) elTot.textContent = _orcFmt(total);
-  if (isCaixinha) _orcAplicaVincTx();
 }
 
 function _escHtml(s) { return escHtml(s || ''); }
@@ -20834,7 +20830,7 @@ setInterval(function() {
     if (document.getElementById('fm-css')) return;
     var s = document.createElement('style'); s.id = 'fm-css';
     s.textContent =
-      '#fm-ov{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:10060;display:none;align-items:center;justify-content:center;padding:1rem}' +
+      '#fm-ov{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:10400;display:none;align-items:center;justify-content:center;padding:1rem}' +
       '#fm-ov.open{display:flex}' +
       '.fm-box{background:var(--surface2);border:1px solid rgba(240,180,41,.35);border-radius:16px;width:100%;max-width:480px;max-height:92vh;overflow:auto;padding:1rem 1rem .9rem;box-shadow:0 0 28px rgba(240,180,41,.18),0 10px 40px rgba(0,0,0,.6)}' +
       '.fm-top{display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem}' +
