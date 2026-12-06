@@ -274,7 +274,7 @@
     }
   }
 
-  window.LPX = { seal: seal, open: open, enable: enable, unlockPw: unlockPw, lock: lock, unlockBio: unlockBio, active: function() { return !!(meta && meta.pw && map); } };
+  window.LPX = { info: function() { return { ok: OK, pw: !!(meta && meta.pw), bio: !!(meta && meta.bio), rec: !!(meta && meta.rec) }; }, seal: seal, open: open, enable: enable, unlockPw: unlockPw, lock: lock, unlockBio: unlockBio, active: function() { return !!(meta && meta.pw && map); } };
 
   // ── Cartão em Backups & Ações ──
   document.addEventListener('DOMContentLoaded', function() {
@@ -5175,6 +5175,7 @@ lpAplicarLogo();
     <span class="icon-rail-bar"></span>
   </button>
   <div id="lp-undo-dock" aria-label="Desfazer e refazer">
+  <button class="icon-rail-undo icon-rail-bell" id="icon-rail-bell-btn" onclick="lpNotifToggle()" type="button" title="Notificações" aria-label="Notificações" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="lpn-badge" id="lpn-badge" hidden>0</span></button>
   <button class="icon-rail-undo" id="icon-rail-undo-btn" onclick="undoLastAction()" type="button" title="Desfazer última ação (Ctrl+Z)" aria-label="Desfazer última ação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="icon-rail-redo" id="icon-rail-redo-btn" onclick="redoLastAction()" type="button" title="Refazer última ação (Ctrl+Y)" aria-label="Refazer última ação" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
 </div>
@@ -6287,6 +6288,7 @@ lpAplicarLogo();
   <div class="tab-section-bar">
     <span class="tab-section-title">📈 Tabela de <span>Projeção</span></span>
     <button class="export-btn gold" id="btn-toggle-tabela-controls" style="margin-left:auto;" onclick="toggleTabelaControls()">▾ Mostrar opções</button>
+    <button class="export-btn gold" onclick="retroAbrir()" title="Retrospectiva anual: planejado × realizado de cada ano">📆 Retrospectiva</button>
   </div>
   <div id="tabela-controls-wrap" style="display:none;">
   <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;">
@@ -7042,7 +7044,7 @@ function lpCloseOpenPages() {
     try { closeFundoOportunidade(); } catch (e) {}
   }
   // janelas abertas por cima da aba
-  ['closeEventModal', 'closeAboutModal', 'closeCurrentDataModal', 'closeFreedomModal', 'cmpMetaFechar', 'cmpVincFechar'].forEach(function(fn) {
+  ['closeEventModal', 'closeAboutModal', 'closeCurrentDataModal', 'closeFreedomModal', 'cmpMetaFechar', 'cmpVincFechar', 'lpNotifFechar'].forEach(function(fn) {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) {}
   });
 }
@@ -13461,6 +13463,7 @@ function _obMaybeShow(hadSaved) {
   // TODOS os avisos saem sozinhos após 5 s (o ✕ continua funcionando para fechar antes).
   // O parâmetro autoDismissMs é ignorado de propósito: nenhum aviso fica fixo na tela.
   function showAlert(id, type, icon, msg, autoDismissMs) {
+    try { (window._lpAlertReg = window._lpAlertReg || {})[id] = { id: id, type: type, icon: icon, msg: msg }; } catch (e) {}   // alimenta o sino de notificações
     if (_dismissed[id]) return;
     if (_shownIds[id])  return;
     _shownIds[id] = true;
@@ -13504,6 +13507,7 @@ function _obMaybeShow(hadSaved) {
   function runChecks() {
     if (!window.calcData || !window.calcData.length) return;
     clearAlerts();
+    window._lpAlertReg = {};
 
     var data    = window.calcData;
     var custo   = parseFloat((document.getElementById('in-custo') || {}).value) || 400;
@@ -13587,6 +13591,7 @@ function _obMaybeShow(hadSaved) {
         }
       }
     } catch(e) {}
+    try { if (typeof window.lpNotifRefresh === 'function') window.lpNotifRefresh(); } catch (e) {}
   }
 
   // Expõe globalmente
@@ -19836,6 +19841,18 @@ setInterval(function() {
   window.lpMetasLista = function() {
     try { return load().goals.map(function(g) { return { ym: g.ym, alvo: g.alvo, idade: g.idade }; }); } catch (e) { return []; }
   };
+  // Situação de cada meta (usado pela Retrospectiva anual). Só leitura.
+  window.metasAnaliseTodas = function() {
+    var keep = S;
+    try {
+      S = load(); sortGoals();
+      var P = pvInfo(), i = (Number(S.taxa) || 0) / 100;
+      return S.goals.map(function(g) {
+        var a = analisar(g, P, i);
+        return { ym: g.ym, alvo: Number(g.alvo) || 0, idade: g.idade, st: a.st, atingida: a.atingida, base: a.base, falta: a.falta, pct: a.pct, src: P.src };
+      });
+    } finally { S = keep; }
+  };
   window.metasDashInfo = function() {
     var keep = S;
     try {
@@ -20327,6 +20344,7 @@ setInterval(function() {
     return out;
   }
   window.lpAgendaAlertas = alertas;
+  window.lpAgendaNotifOn = function() { var c = nLoad(); return { on: !!c.on, perm: nPerm() }; };
 
   function swMsg(msg) {
     if (!navigator.serviceWorker || location.protocol === 'file:') return Promise.resolve(false);
@@ -20697,6 +20715,15 @@ setInterval(function() {
       var p = r.pend.length ? r.pend.length + ' pendência' + (r.pend.length > 1 ? 's' : '') : 'sem pendências';
       return 'Fechamento de ' + MESES[+r.mk.slice(5, 7) - 1] + ': ' + p + (r.row ? ' · patrimônio ' + brl0(r.row.patrimonio) : '') + ' · saldo do mês ' + brl0(r.saldo) + ' · repasse da caixinha ' + brl0(r.repTotal);
     } catch (e) { return ''; }
+  };
+
+  // Estado do fechamento do mês anterior (usado pelo sino de notificações)
+  window.lpFechStatus = function() {
+    try {
+      var t = new Date(), mk = mkAnt(t.getFullYear(), t.getMonth()), r = dados(mk);
+      return { mk: mk, nome: nomeMes(mk), fechado: !!r.fechado, devido: !!devido(), npend: r.pend.length, pend: r.pend.slice(0, 4),
+        resumo: (window.lpFechInfo ? window.lpFechInfo(t.getFullYear(), t.getMonth()) : '') };
+    } catch (e) { return null; }
   };
 
   function css() {
@@ -22420,6 +22447,8 @@ setInterval(function() {
   function openLayers() {
     var out = [];
     if (hasOpen('icon-rail')) out.push({ key: 'rail', close: function() { call('closeIconRail'); } });
+    if (hasOpen('lpn-page')) out.push({ key: 'lpn', close: function() { call('lpNotifFechar'); } });
+    if (hasOpen('retro-ov')) out.push({ key: 'retro', close: function() { call('retroFechar'); } });
     Array.prototype.forEach.call(document.querySelectorAll('.ativos-modal-overlay.open'), function(el) {
       out.push({ key: el.id, close: function() {
         if (el.id.indexOf('ativos-modal-') === 0 && typeof window.closeAtivosModal === 'function') {
@@ -22587,6 +22616,788 @@ input[data-money]{ font-variant-numeric: tabular-nums; }
   new MutationObserver(function(ms) { ms.forEach(function(m) { for (var i = 0; i < m.addedNodes.length; i++) scan(m.addedNodes[i]); }); })
     .observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function() { scan(document.body); }); else scan(document.body);
+})();
+</script>
+<style id="lpn-css">
+/* ══ SINO DE NOTIFICAÇÕES ═══════════════════════════════════════════════════ */
+.icon-rail-bell{ position: relative; }
+.icon-rail-bell svg{ width: 18px; height: 18px; display: block; pointer-events: none; transform-origin: 50% 10%; }
+.icon-rail-bell.ring svg{ animation: lpnRing 1.4s ease-in-out 1; }
+.icon-rail-bell.on{ border-color: rgba(240,180,41,0.6); box-shadow: 0 0 22px rgba(240,180,41,0.4), 0 2px 8px rgba(0,0,0,0.4); }
+@keyframes lpnRing{ 0%,100%{transform:rotate(0)} 12%{transform:rotate(16deg)} 26%{transform:rotate(-13deg)} 40%{transform:rotate(9deg)} 54%{transform:rotate(-6deg)} 68%{transform:rotate(3deg)} }
+.lpn-badge{ position: absolute; top: -6px; right: -6px; min-width: 16px; padding: 1px 4px; border-radius: 9px; background: var(--gold2); color: #111; font: 900 0.62rem/1.5 'JetBrains Mono', monospace; text-align: center; pointer-events: none; z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+.lpn-badge.red{ background: var(--red); color: #fff; }
+.lpn-badge[hidden]{ display: none; }
+body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: none; }
+
+#lpn-page{ position: fixed; inset: 0; z-index: 10200; background: var(--bg); display: none; flex-direction: column; color: var(--text); }
+#lpn-page.open{ display: flex; animation: lpnIn 0.22s ease-out both; }
+@keyframes lpnIn{ from{ opacity: 0; transform: translateY(14px); } to{ opacity: 1; transform: none; } }
+.lpn-hd{ flex: none; background: var(--bg2); border-bottom: 1px solid var(--border); padding: calc(0.8rem + env(safe-area-inset-top, 0px) + var(--lp-alert-h, 0px)) 4.2rem 0.7rem 0.9rem; }
+.lpn-top{ display: flex; align-items: center; gap: 0.65rem; min-height: 40px; }
+.lpn-back{ flex: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border2); background: var(--surface2); color: var(--gold2); font-size: 1.3rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 0 2px; -webkit-tap-highlight-color: transparent; }
+.lpn-title{ font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--gold2); line-height: 1.15; }
+.lpn-sub{ font-size: 0.66rem; color: var(--text3); margin-top: 2px; }
+.lpn-tabs{ display: flex; gap: 0.35rem; margin-top: 0.7rem; }
+.lpn-tab{ flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.3rem; padding: 0.5rem 0.3rem; border-radius: 10px; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); font-size: 0.72rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+.lpn-tab i{ font-style: normal; font: 800 0.62rem/1 'JetBrains Mono', monospace; background: var(--surface3); color: var(--text2); border-radius: 8px; padding: 2px 5px; }
+.lpn-tab.on{ background: rgba(240,180,41,0.13); border-color: rgba(240,180,41,0.55); color: var(--gold2); }
+.lpn-tab.on i{ background: var(--gold2); color: #111; }
+.lpn-tab.pend.on{ background: rgba(249,115,22,0.13); border-color: rgba(249,115,22,0.55); color: var(--orange2); }
+.lpn-tab.pend.on i{ background: var(--orange2); }
+.lpn-hint{ margin-top: 0.55rem; display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.6rem; color: var(--text3); }
+.lpn-body{ flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0.4rem 0.8rem calc(2.5rem + env(safe-area-inset-bottom, 0px)); }
+.lpn-gh{ display: flex; align-items: center; gap: 0.4rem; margin: 1rem 0.2rem 0.45rem; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text2); }
+.lpn-gh span{ flex: 1; }
+.lpn-gh i{ font-style: normal; font: 700 0.6rem/1 'JetBrains Mono', monospace; color: var(--text3); }
+.lpn-empty{ text-align: center; color: var(--text3); font-size: 0.8rem; line-height: 1.6; padding: 3rem 1.2rem; }
+.lpn-empty b{ display: block; font-size: 2rem; margin-bottom: 0.4rem; }
+
+.lpn-sw{ position: relative; margin-bottom: 0.5rem; border-radius: 14px; overflow: hidden; background: var(--surface); }
+.lpn-bg{ position: absolute; inset: 0; display: flex; align-items: center; padding: 0 1.1rem; font-size: 0.78rem; font-weight: 700; opacity: 0; transition: opacity 0.12s; }
+.lpn-bg.l{ justify-content: flex-start; background: rgba(16,217,142,0.22); color: var(--green); }
+.lpn-bg.r{ justify-content: flex-end; background: rgba(249,115,22,0.24); color: var(--orange2); }
+.lpn-bg.n{ background: rgba(79,142,247,0.22); color: var(--blue2); }
+.lpn-sw.dl .lpn-bg.l, .lpn-sw.dr .lpn-bg.r{ opacity: 1; }
+.lpn-sw.go .lpn-bg{ font-size: 0.86rem; }
+.lpn-card{ position: relative; display: flex; gap: 0.65rem; padding: 0.75rem 0.8rem 0.65rem; background: var(--surface2); border: 1px solid var(--border2); border-left: 3px solid var(--blue); border-radius: 14px; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; transition: transform 0.2s ease, opacity 0.2s ease; }
+.lpn-card.drag{ transition: none; }
+.lpn-card.t-danger{ border-left-color: var(--red); }
+.lpn-card.t-warn{ border-left-color: var(--gold); }
+.lpn-card.t-info{ border-left-color: var(--blue); }
+.lpn-card.t-ok{ border-left-color: var(--green); }
+.lpn-ic{ flex: none; font-size: 1.25rem; line-height: 1.2; width: 1.6rem; text-align: center; }
+.lpn-bd{ flex: 1; min-width: 0; }
+.lpn-tt{ font-size: 0.84rem; font-weight: 600; color: var(--text); line-height: 1.3; }
+.lpn-q{ display: inline-block; margin-top: 3px; font-size: 0.62rem; font-weight: 700; color: var(--gold2); background: var(--gold-dim); border-radius: 6px; padding: 1px 6px; }
+.lpn-q.late{ color: var(--red2); background: var(--red-dim); }
+.lpn-in{ margin-top: 4px; font-size: 0.72rem; color: var(--text2); line-height: 1.45; }
+.lpn-in strong{ color: var(--text); }
+.lpn-det{ margin: 5px 0 0; padding: 0; list-style: none; }
+.lpn-det li{ font-size: 0.66rem; color: var(--text2); background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 3px 7px; margin-top: 3px; line-height: 1.4; }
+.lpn-ft{ display: flex; align-items: center; gap: 0.4rem; margin-top: 0.55rem; }
+.lpn-or{ flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.35rem; text-align: left; padding: 0.35rem 0.5rem; border-radius: 8px; border: 1px dashed var(--border3); background: transparent; color: var(--text2); font-size: 0.62rem; line-height: 1.3; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lpn-or span{ flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.lpn-or b{ flex: none; color: var(--gold2); font-weight: 700; }
+.lpn-ac{ flex: none; display: flex; gap: 0.3rem; }
+.lpn-ac button{ width: 32px; height: 30px; border-radius: 8px; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); font-size: 0.85rem; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+.lpn-ac button.ok{ color: var(--green); border-color: rgba(16,217,142,0.4); }
+.lpn-ac button.pe{ color: var(--orange2); border-color: rgba(249,115,22,0.4); }
+.lpn-ac button.wide{ width: auto; padding: 0 0.6rem; font-size: 0.68rem; }
+
+.lpn-snack{ position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 10250; display: flex; align-items: center; gap: 0.8rem; max-width: 92vw; background: var(--surface3); color: var(--text); border: 1px solid var(--border3); border-radius: 12px; padding: 0.55rem 0.8rem; font-size: 0.74rem; box-shadow: 0 8px 28px rgba(0,0,0,0.55); }
+.lpn-snack[hidden]{ display: none; }
+.lpn-snack button{ background: none; border: none; color: var(--gold2); font-weight: 700; font-size: 0.74rem; cursor: pointer; padding: 0.15rem 0.2rem; }
+</style>
+
+<div id="lpn-page" role="dialog" aria-modal="true" aria-labelledby="lpn-title">
+  <div class="lpn-hd">
+    <div class="lpn-top">
+      <button type="button" class="lpn-back" data-a="close" aria-label="Voltar">‹</button>
+      <div>
+        <div class="lpn-title" id="lpn-title">🔔 Notificações</div>
+        <div class="lpn-sub" id="lpn-sub"></div>
+      </div>
+    </div>
+    <div class="lpn-tabs" id="lpn-tabs"></div>
+    <div class="lpn-hint" id="lpn-hint"></div>
+  </div>
+  <div class="lpn-body" id="lpn-body"></div>
+</div>
+<div class="lpn-snack" id="lpn-snack" hidden><span id="lpn-snack-t"></span><button type="button" id="lpn-snack-b">Desfazer</button></div>
+
+<script>
+// ══ SINO DE NOTIFICAÇÕES ═══════════════════════════════════════════════════════
+// Reúne em uma subpágina tudo o que é aviso ou verificação: Agenda Mensal (eventos, compras, dividendos, marcos),
+// avisos de segurança, fechamento de mês e verificações da Tabela de Projeção. Cada cartão mostra a ORIGEM e leva até ela.
+// Deslizar para a ESQUERDA = Pendente · deslizar para a DIREITA = Concluir. O estado fica em lp_notif_state_v1 (neste aparelho).
+(function() {
+  'use strict';
+  var SKEY = 'lp_notif_state_v1', JANELA_DIAS = 31, DIA_MS = 86400000;
+  var GRUPOS = [
+    { id: 'agenda', ic: '📅', t: 'Agenda Mensal' },
+    { id: 'seg',    ic: '🛡️', t: 'Avisos de segurança' },
+    { id: 'fech',   ic: '🔒', t: 'Fechamento de mês' },
+    { id: 'proj',   ic: '📊', t: 'Verificações da Tabela de Projeção' }
+  ];
+  var SEV = { danger: 0, warn: 1, info: 2, ok: 3 };
+  var view = 'novas', cur = {}, L = { novas: [], pend: [], done: [] }, drag = null, movedAt = 0, snackT = 0, snackUndo = null, lastBadge = -1;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return typeof escHtml === 'function' ? escHtml(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymNow() { var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1); }
+  function hojeKey() { var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
+  function brl(n) { return 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function dm(dia) { return dia.slice(8, 10) + '/' + dia.slice(5, 7); }
+  function diaMs(dia) { return new Date(+dia.slice(0, 4), +dia.slice(5, 7) - 1, +dia.slice(8, 10)).getTime(); }
+
+  // ── estado (pendente / concluído) ─────────────────────────────────────────────
+  function sLoad() {
+    try { var d = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (d && d.st && typeof d.st === 'object') return d; } catch (e) {}
+    return { v: 1, st: {} };
+  }
+  function sSave(d) {
+    var lim = Date.now() - 120 * DIA_MS;
+    Object.keys(d.st).forEach(function(k) { if ((d.st[k].t || 0) < lim) delete d.st[k]; });
+    try { lpLsSet(SKEY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  // ── coleta das notificações ───────────────────────────────────────────────────
+  function coletarAgenda(out) {
+    var h0 = diaMs(hojeKey()), lim = h0 + JANELA_DIAS * DIA_MS, lista = [], proprios = {};
+    try { lista = typeof window.lpAgendaAlertas === 'function' ? window.lpAgendaAlertas() : []; } catch (e) {}
+    try { (JSON.parse(localStorage.getItem('lp_agenda_v1') || '{}').eventos || []).forEach(function(e) { proprios[String(e.id)] = 1; }); } catch (e) {}
+    var vistos = {};
+    lista.forEach(function(a) {
+      var dia = a.dia; if (!/^\d{4}-\d{2}-\d{2}$/.test(dia || '')) return;
+      var base = String(a.uid).slice(0, String(a.uid).length - ('@' + dia + '@' + a.t).length);
+      if (base === 'fechamento-mensal') return;                      // o fechamento tem grupo próprio
+      var dms = diaMs(dia); if (dms > lim) return;
+      var id = 'ag:' + base + '@' + dia; if (vistos[id]) return; vistos[id] = 1;
+      var n = Math.round((dms - h0) / DIA_MS);
+      var q = (n <= 0 ? 'Hoje' : n === 1 ? 'Amanhã' : 'Em ' + n + ' dias · ' + dm(dia)) + (a.hora ? ' às ' + a.hora : '');
+      var em = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u.exec(String(a.titulo || '')), ic = em ? em[1] : '📅', tit = em ? String(a.titulo).slice(em[0].length) : a.titulo;
+      var it = { id: id, g: 'agenda', ic: ic, t: tit, info: a.info || '', q: q, dia: dia, hora: a.hora || '', tipo: n <= 0 ? 'warn' : 'info', ord: dms + (a.hora ? (+a.hora.slice(0, 2)) * 60 + (+a.hora.slice(3, 5)) : 0), keep: true };
+      if (!proprios[base] && /^dv/.test(base)) { it.ori = 'Agenda Mensal › Dividendos (Fundos Imobiliários)'; it.go = { k: 'dv' }; }
+      else if (!proprios[base] && /^cp/.test(base)) { it.ori = 'Agenda Mensal › Lista de Compras'; it.go = { k: 'cp', id: base.slice(2), ano: dia.slice(0, 4) }; it.keep = false; }
+      else if (!proprios[base] && /^pj[moge]/.test(base)) { it.ori = 'Agenda Mensal › Tabela de Projeção'; it.go = { k: 'tabela', a: +dia.slice(0, 4), m: +dia.slice(5, 7) }; }
+      else { it.ori = 'Agenda Mensal › Meus eventos'; it.go = { k: 'dia', dia: dia }; }
+      out.push(it);
+    });
+    // compras previstas que já passaram da data e não foram marcadas como compradas
+    try {
+      var mp = typeof window.lpComprasMapa === 'function' ? window.lpComprasMapa() : null, hk = hojeKey(), t = new Date();
+      [0, -1].forEach(function(off) {
+        var d = new Date(t.getFullYear(), t.getMonth() + off, 1), mk = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+        ((mp && mp.mes && mp.mes[mk]) || []).forEach(function(cp) {
+          if (cp.ok || !cp.prev || cp.prev >= hk) return;
+          out.push({ id: 'cpa:' + (cp.occ || cp.id) + '@' + cp.prev, g: 'agenda', ic: '🛒', t: 'Compra vencida: ' + cp.nome, tipo: 'warn', q: 'Prevista para ' + dm(cp.prev), qlate: true,
+            info: 'Prevista em ' + brl(cp.total) + ' e ainda não marcada como comprada.', ori: 'Agenda Mensal › Lista de Compras', go: { k: 'cp', id: cp.id, ano: cp.prev.slice(0, 4) }, ord: diaMs(cp.prev) - 1e13 });
+        });
+      });
+    } catch (e) {}
+    // avisos do celular desativados / sem permissão
+    try {
+      var n2 = typeof window.lpAgendaNotifOn === 'function' ? window.lpAgendaNotifOn() : null;
+      if (n2 && (!n2.on || n2.perm === 'denied')) {
+        out.push({ id: 'ag:notif-off@' + ymNow(), g: 'agenda', ic: '🔕', t: n2.perm === 'denied' ? 'Notificações bloqueadas no navegador' : 'Avisos do celular desativados', tipo: 'info',
+          info: n2.perm === 'denied' ? 'O navegador bloqueou os avisos deste app. Libere nas permissões do site para ser avisado de eventos, compras e dividendos.' : 'Ative em Agenda › Notificações para ser avisado de eventos, compras e dividendos mesmo com o app fechado.',
+          ori: 'Agenda Mensal › Notificações', go: { k: 'notif' }, ord: 9e15 });
+      }
+    } catch (e) {}
+  }
+
+  function coletarFech(out) {
+    var f = null; try { f = typeof window.lpFechStatus === 'function' ? window.lpFechStatus() : null; } catch (e) {}
+    if (!f || f.fechado) return;
+    out.push({ id: 'fech:' + f.mk, g: 'fech', ic: '🔒', t: 'Fechar ' + f.nome, tipo: f.npend ? 'warn' : 'info', q: f.devido ? 'Pronto para fechar' : 'Aguardando o dia do fechamento',
+      info: f.resumo, det: f.pend, mais: Math.max(0, f.npend - f.pend.length), ori: 'Agenda Mensal › 🔒 Fechamento mensal', go: { k: 'fech' }, ord: 0 });
+  }
+
+  var REG = {
+    'sem-check':        { t: 'Aporte Realizado em atraso',                    ori: 'Tabelas › Aporte R. (Tabela de Projeção)' },
+    'if-fora-alcance':  { t: 'Independência financeira fora do horizonte',    ori: 'Tabela de Projeção › Parâmetros da projeção' },
+    'if-limite':        { t: 'Independência financeira perto do limite',      ori: 'Tabela de Projeção › Parâmetros da projeção' },
+    'aporte-zero':      { t: 'Aporte mensal em R$ 0,00',                      ori: 'Tabela de Projeção › Parâmetros da projeção' },
+    'abaixo-benchmark': { t: 'Patrimônio projetado abaixo do benchmark',      ori: 'Tabela de Projeção › Taxas de rentabilidade' },
+    'sem-backup':       { t: 'Nenhum backup em arquivo (.json)',              ori: 'Backups e Ações › Backup .json', seg: 1 },
+    'backup-antigo':    { t: 'Backup em arquivo desatualizado',               ori: 'Backups e Ações › Backup .json', seg: 1 }
+  };
+  var ICON_TIPO = { danger: '⚠️', warn: '⚠️', info: 'ℹ️', ok: '✅' };
+
+  function coletarSeg(out) {
+    var ym = ymNow(), inf = null;
+    try { inf = window.LPX && typeof window.LPX.info === 'function' ? window.LPX.info() : null; } catch (e) {}
+    if (inf && inf.ok) {
+      if (!inf.pw) {
+        out.push({ id: 'seg:semsenha@' + ym, g: 'seg', ic: '🔓', t: 'Dados sem criptografia', tipo: 'danger', info: 'Seus dados estão salvos sem senha neste aparelho. Ative a proteção (AES-256) para cifrar tudo, inclusive a cópia do Drive.', ori: 'Backups e Ações › Segurança dos dados', go: { k: 'seg' }, ord: 1 });
+      } else {
+        if (!inf.rec) out.push({ id: 'seg:semrec@' + ym, g: 'seg', ic: '📧', t: 'Recuperação por Gmail desativada', tipo: 'warn', info: 'Sem ela, esquecer a senha pode significar perder os dados cifrados deste aparelho.', ori: 'Backups e Ações › Segurança dos dados', go: { k: 'seg' }, ord: 2 });
+        if (!inf.bio) out.push({ id: 'seg:sembio@' + ym, g: 'seg', ic: '👆', t: 'Biometria desativada', tipo: 'info', info: 'Ative para desbloquear o app com a digital ou o rosto, sem digitar a senha.', ori: 'Backups e Ações › Segurança dos dados', go: { k: 'seg' }, ord: 3 });
+      }
+    }
+    var con = false; try { con = (typeof _gdLS_get === 'function' ? _gdLS_get('gd_connected') : localStorage.getItem('gd_connected')) === '1'; } catch (e) {}
+    if (!con) out.push({ id: 'seg:drive@' + ym, g: 'seg', ic: '☁️', t: 'Google Drive não conectado', tipo: 'info', info: 'Sem cópia na nuvem: perdendo ou formatando o aparelho, os dados se perdem. Conecte em Sincronização.', ori: 'Backups e Ações › Sincronização com o Google Drive', go: { k: 'seg' }, ord: 4 });
+    else if (typeof navigator !== 'undefined' && navigator.onLine === false) out.push({ id: 'seg:offline@' + hojeKey(), g: 'seg', ic: '📴', t: 'Sem internet', tipo: 'info', info: 'O app segue funcionando; as alterações ficam salvas aqui e sobem ao Drive quando a conexão voltar.', ori: 'Backups e Ações › Sincronização com o Google Drive', go: { k: 'seg' }, ord: 5 });
+  }
+
+  function coletarVerif(out) {
+    var ym = ymNow(), reg = window._lpAlertReg || {};
+    Object.keys(reg).forEach(function(k) {
+      var r = reg[k], m = REG[k] || { t: 'Verificação', ori: 'Tabela de Projeção' };
+      var seg = !!m.seg;
+      out.push({ id: (seg ? 'seg:' : 'pr:') + k + '@' + ym, g: seg ? 'seg' : 'proj', ic: r.icon || ICON_TIPO[r.type] || '⚠️', t: m.t, tipo: r.type || 'warn', info: r.msg, html: true,
+        ori: m.ori, go: seg ? { k: 'seg' } : { k: 'tab', id: 'tab-tabela' }, ord: seg ? 6 : 0 });
+    });
+  }
+
+  function coletar() {
+    var out = [];
+    coletarAgenda(out); coletarFech(out); coletarSeg(out); coletarVerif(out);
+    var gi = {}; GRUPOS.forEach(function(g, i) { gi[g.id] = i; });
+    out.sort(function(a, b) { return (gi[a.g] - gi[b.g]) || ((SEV[a.tipo] || 0) - (SEV[b.tipo] || 0)) || ((a.ord || 0) - (b.ord || 0)); });
+    return out;
+  }
+
+  function calc() {
+    var itens = coletar(), S = sLoad().st, mapa = {};
+    L = { novas: [], pend: [], done: [] };
+    itens.forEach(function(i) {
+      mapa[i.id] = i; var s = S[i.id];
+      if (!s) L.novas.push(i); else if (s.s === 'pend') L.pend.push(i); else if (s.s === 'done') L.done.push(i);
+    });
+    // pendentes de datas que já passaram continuam aqui até serem concluídos
+    Object.keys(S).forEach(function(id) {
+      var s = S[id];
+      if (s.s === 'pend' && !mapa[id] && s.item && s.item.keep) {
+        var c = JSON.parse(JSON.stringify(s.item)); c.q = 'Passou em ' + (c.dia ? dm(c.dia) : '—'); c.qlate = true; c.tipo = 'warn';
+        L.pend.push(c); mapa[id] = c;
+      }
+    });
+    var gi = {}; GRUPOS.forEach(function(g, i) { gi[g.id] = i; });
+    L.pend.sort(function(a, b) { return (gi[a.g] - gi[b.g]) || ((SEV[a.tipo] || 0) - (SEV[b.tipo] || 0)) || ((a.ord || 0) - (b.ord || 0)); });
+    cur = mapa;
+    badge();
+  }
+
+  function badge() {
+    var b = $('lpn-badge'), bell = $('icon-rail-bell-btn'); if (!b) return;
+    var n = L.novas.length, grave = L.novas.some(function(i) { return i.tipo === 'danger'; });
+    b.hidden = n === 0; b.textContent = n > 99 ? '99+' : String(n); b.className = 'lpn-badge' + (grave ? ' red' : '');
+    if (bell) {
+      bell.title = n ? n + ' notificaç' + (n > 1 ? 'ões' : 'ão') + ' nova' + (n > 1 ? 's' : '') : 'Notificações';
+      bell.setAttribute('aria-label', bell.title);
+      if (n > lastBadge && lastBadge >= 0) { bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring'); }
+    }
+    lastBadge = n;
+  }
+
+  // ── desenho ───────────────────────────────────────────────────────────────────
+  var ACOES = {
+    novas: { r: ['ok', '✓ Concluir'],  l: ['pend', '⏳ Pendente'] },
+    pend:  { r: ['ok', '✓ Concluir'],  l: ['novo', '↩ Voltar às novas'] },
+    done:  { r: ['novo', '↩ Reabrir'], l: ['novo', '↩ Reabrir'] }
+  };
+
+  function cartao(it) {
+    var A = ACOES[view];
+    var h = '<div class="lpn-sw" data-id="' + esc(it.id) + '">' +
+      '<div class="lpn-bg l' + (A.r[0] === 'novo' ? ' n' : '') + '">' + A.r[1] + '</div><div class="lpn-bg r' + (A.l[0] === 'novo' ? ' n' : '') + '">' + A.l[1] + '</div>' +
+      '<div class="lpn-card t-' + esc(it.tipo || 'info') + '" data-id="' + esc(it.id) + '"><div class="lpn-ic">' + (it.ic || '🔔') + '</div><div class="lpn-bd">' +
+      '<div class="lpn-tt">' + esc(it.t) + '</div>' + (it.q ? '<span class="lpn-q' + (it.qlate ? ' late' : '') + '">' + esc(it.q) + '</span>' : '') +
+      (it.info ? '<div class="lpn-in">' + (it.html ? it.info : esc(it.info)) + '</div>' : '');
+    if (it.det && it.det.length) {
+      h += '<ul class="lpn-det">' + it.det.map(function(d) { return '<li>' + d + '</li>'; }).join('') + (it.mais ? '<li>+ ' + it.mais + ' outra' + (it.mais > 1 ? 's' : '') + ' no assistente</li>' : '') + '</ul>';
+    }
+    h += '<div class="lpn-ft">' + (it.go ? '<button type="button" class="lpn-or" data-a="ir" title="Ir para a origem"><span>📍 Origem: ' + esc(it.ori || '') + '</span><b>Ir ›</b></button>' : '<div class="lpn-or" style="border-style:solid"><span>📍 Origem: ' + esc(it.ori || '') + '</span></div>') +
+      '<div class="lpn-ac">' +
+      (view === 'novas' ? '<button type="button" class="pe" data-a="pend" aria-label="Marcar como pendente" title="Pendente">⏳</button><button type="button" class="ok" data-a="ok" aria-label="Concluir" title="Concluir">✓</button>' :
+       view === 'pend'  ? '<button type="button" data-a="novo" aria-label="Voltar às novas" title="Voltar às novas">↩</button><button type="button" class="ok" data-a="ok" aria-label="Concluir" title="Concluir">✓</button>' :
+                          '<button type="button" class="wide" data-a="novo">↩ Reabrir</button>') +
+      '</div></div></div></div></div>';
+    return h;
+  }
+
+  function render() {
+    var pg = $('lpn-page'); if (!pg) return;
+    var nN = L.novas.length, nP = L.pend.length, nD = L.done.length;
+    $('lpn-sub').textContent = (nN ? nN + (nN > 1 ? ' novas' : ' nova') : 'nenhuma nova') + ' · ' + nP + (nP === 1 ? ' pendente' : ' pendentes');
+    $('lpn-tabs').innerHTML =
+      '<button type="button" class="lpn-tab' + (view === 'novas' ? ' on' : '') + '" data-v="novas">Novas <i>' + nN + '</i></button>' +
+      '<button type="button" class="lpn-tab pend' + (view === 'pend' ? ' on' : '') + '" data-v="pend">⏳ Pendentes <i>' + nP + '</i></button>' +
+      '<button type="button" class="lpn-tab' + (view === 'done' ? ' on' : '') + '" data-v="done">✓ Concluídas <i>' + nD + '</i></button>';
+    $('lpn-hint').innerHTML = view === 'novas' ? '<span>← Deslize p/ esquerda: <b>Pendente</b></span><span><b>Concluir</b>: deslize p/ direita →</span>' :
+      view === 'pend' ? '<span>← Deslize p/ esquerda: <b>Voltar às novas</b></span><span><b>Concluir</b>: deslize p/ direita →</span>' :
+      '<span>Deslize para qualquer lado para <b>reabrir</b></span>';
+    var lista = L[view], body = $('lpn-body');
+    if (!lista.length) {
+      body.innerHTML = view === 'novas' ? '<div class="lpn-empty"><b>✅</b>Tudo em dia. Nenhuma notificação nova.</div>' :
+        view === 'pend' ? '<div class="lpn-empty"><b>⏳</b>Nada pendente.<br>Deslize um aviso para a esquerda para guardá-lo aqui.</div>' :
+        '<div class="lpn-empty"><b>✓</b>Nenhuma notificação concluída ainda.<br>Deslize um aviso para a direita para concluí-lo.</div>';
+      return;
+    }
+    var h = '';
+    GRUPOS.forEach(function(g) {
+      var itens = lista.filter(function(i) { return i.g === g.id; }); if (!itens.length) return;
+      h += '<div class="lpn-gh"><span>' + g.ic + ' ' + g.t + '</span><i>' + itens.length + '</i></div>' + itens.map(cartao).join('');
+    });
+    body.innerHTML = h;
+  }
+
+  // ── ações ─────────────────────────────────────────────────────────────────────
+  function slim(it) { return JSON.parse(JSON.stringify(it)); }
+  function aplicar(id, acao) {
+    var d = sLoad(), it = cur[id], prev = d.st[id] ? JSON.parse(JSON.stringify(d.st[id])) : null;
+    if (!it) return;
+    if (acao === 'novo') delete d.st[id];
+    else if (acao === 'ok') d.st[id] = { s: 'done', t: Date.now() };
+    else if (acao === 'pend') d.st[id] = { s: 'pend', t: Date.now(), item: slim(it) };
+    sSave(d);
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+    var msg = acao === 'ok' ? 'Concluída' : acao === 'pend' ? 'Marcada como pendente' : view === 'done' ? 'Reaberta' : 'Voltou às novas';
+    snack(msg, function() { var d2 = sLoad(); if (prev) d2.st[id] = prev; else delete d2.st[id]; sSave(d2); calc(); render(); });
+    calc(); render();
+  }
+  function sai(sw, dir, cb) {
+    var c = sw.querySelector('.lpn-card'); if (!c) return cb();
+    sw.classList.add(dir > 0 ? 'dl' : 'dr'); c.classList.remove('drag');
+    c.style.transform = 'translateX(' + (dir * 110) + '%)'; c.style.opacity = '0';
+    setTimeout(cb, 190);
+  }
+  function snack(txt, undo) {
+    var s = $('lpn-snack'); if (!s) return;
+    $('lpn-snack-t').textContent = txt; snackUndo = undo; s.hidden = false;
+    clearTimeout(snackT); snackT = setTimeout(function() { s.hidden = true; snackUndo = null; }, 4500);
+  }
+
+  function ir(it) {
+    if (!it || !it.go) return;
+    var g = it.go; fechar();
+    setTimeout(function() {
+      try {
+        if (g.k === 'tab') showTab(g.id);
+        else if (g.k === 'tabela') window.agendaIr({ dataset: { go: 'tab', a: g.a, m: g.m } });
+        else if (g.k === 'dv' || g.k === 'meta' || g.k === 'cp') window.agendaIr({ dataset: { go: g.k, id: g.id, ano: g.ano } });
+        else if (g.k === 'dia') { showTab('tab-agenda'); setTimeout(function() { window.agendaSel(g.dia); }, 150); }
+        else if (g.k === 'fech') window.fechamentoAbrir();
+        else if (g.k === 'seg') { showTab('tab-backups'); setTimeout(function() { window.scrollTo({ top: 0, behavior: 'smooth' }); }, 150); }
+        else if (g.k === 'notif') { showTab('tab-agenda'); setTimeout(function() { window.agendaNotifAbrir(); }, 200); }
+      } catch (e) {}
+    }, 60);
+  }
+
+  // ── abrir / fechar ────────────────────────────────────────────────────────────
+  function abrir() {
+    var pg = $('lpn-page'), bell = $('icon-rail-bell-btn'); if (!pg) return;
+    try { if (typeof closeIconRail === 'function') closeIconRail(); } catch (e) {}
+    view = 'novas'; calc(); render();
+    pg.classList.add('open'); document.body.classList.add('lpn-open'); if (bell) bell.classList.add('on');
+    $('lpn-body').scrollTop = 0;
+  }
+  function fechar() {
+    var pg = $('lpn-page'), bell = $('icon-rail-bell-btn');
+    if (pg) pg.classList.remove('open'); document.body.classList.remove('lpn-open'); if (bell) bell.classList.remove('on');
+    var s = $('lpn-snack'); if (s) s.hidden = true;
+  }
+  function aberto() { var pg = $('lpn-page'); return !!pg && pg.classList.contains('open'); }
+  window.lpNotifToggle = function() { if (aberto()) fechar(); else abrir(); };
+  window.lpNotifFechar = fechar;
+  window.lpNotifRefresh = function() { try { if (drag) return; calc(); if (aberto()) render(); } catch (e) {} };
+
+  // ── eventos: cliques, abas, deslizar ──────────────────────────────────────────
+  function init() {
+    var pg = $('lpn-page'); if (!pg || pg.__lpn) return; pg.__lpn = true;
+    pg.addEventListener('click', function(e) {
+      if (Date.now() - movedAt < 350) { e.stopPropagation(); e.preventDefault(); return; }   // soltar de um arrasto não conta como toque
+      var b = e.target.closest('[data-a],[data-v]'); if (!b) return;
+      if (b.dataset.v) { view = b.dataset.v; render(); $('lpn-body').scrollTop = 0; return; }
+      var a = b.dataset.a;
+      if (a === 'close') return fechar();
+      var sw = b.closest('.lpn-sw'), id = sw && sw.dataset.id; if (!id) return;
+      if (a === 'ir') return ir(cur[id]);
+      if (a === 'ok' || a === 'pend' || a === 'novo') sai(sw, a === 'ok' ? 1 : -1, function() { aplicar(id, a); });
+    });
+    pg.addEventListener('pointerdown', function(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var c = e.target.closest('.lpn-card'); if (!c) return;
+      drag = { c: c, sw: c.parentNode, id: c.dataset.id, x0: e.clientX, y0: e.clientY, dx: 0, lock: null, pid: e.pointerId };
+    });
+    pg.addEventListener('pointermove', function(e) {
+      if (!drag || e.pointerId !== drag.pid) return;
+      var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.lock) {
+        if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy) * 1.2) { drag.lock = 'h'; drag.c.classList.add('drag'); try { drag.c.setPointerCapture(e.pointerId); } catch (x) {} }
+        else if (Math.abs(dy) > 9) { drag = null; return; }
+        else return;
+      }
+      drag.dx = dx;
+      var w = drag.c.offsetWidth || 300, lim = w * 0.9, v = Math.max(-lim, Math.min(lim, dx));
+      drag.c.style.transform = 'translateX(' + v + 'px)';
+      drag.sw.classList.toggle('dl', v > 6); drag.sw.classList.toggle('dr', v < -6);
+      drag.sw.classList.toggle('go', Math.abs(v) > Math.min(110, w * 0.32));
+    });
+    function fim(e) {
+      if (!drag || (e && e.pointerId !== drag.pid)) return;
+      var d = drag; drag = null;
+      if (d.lock !== 'h') return;
+      movedAt = Date.now();
+      var th = Math.min(110, (d.c.offsetWidth || 300) * 0.32), A = ACOES[view], acao = null, dir = 0;
+      if (d.dx > th) { acao = A.r[0]; dir = 1; } else if (d.dx < -th) { acao = A.l[0]; dir = -1; }
+      d.c.classList.remove('drag');
+      if (acao) { d.sw.classList.add('go'); sai(d.sw, dir, function() { aplicar(d.id, acao); }); }
+      else { d.c.style.transform = ''; d.sw.classList.remove('dl', 'dr', 'go'); }
+    }
+    pg.addEventListener('pointerup', fim);
+    pg.addEventListener('pointercancel', fim);
+    $('lpn-snack-b').addEventListener('click', function() { var f = snackUndo; $('lpn-snack').hidden = true; snackUndo = null; if (f) f(); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && aberto()) fechar(); });
+    document.addEventListener('visibilitychange', function() { if (!document.hidden) window.lpNotifRefresh(); });
+    window.addEventListener('online', window.lpNotifRefresh); window.addEventListener('offline', window.lpNotifRefresh);
+    setInterval(window.lpNotifRefresh, 60000);
+    setTimeout(window.lpNotifRefresh, 2500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+
+<script>
+// ══ RETROSPECTIVA ANUAL ══════════════════════════════════════════════════════
+// Para cada ano civil: o que foi PLANEJADO × o que REALMENTE aconteceu (patrimônio, aportes, orçamento, metas,
+// objetivos, marcos, eventos de vida, compras e fechamentos mensais) + um veredito do ano.
+// Só lê dados já existentes (não grava nada, não entra em desfazer/backup/sincronização).
+(function() {
+  var MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  var st = { ano: null };
+  var _anos = null;
+
+  function esc(s) { return escHtml(s); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function brl(n) { return 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function pc(n) { return (Number(n) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'; }
+  function lbl(r) { return MES[r.absMonth - 1] + '/' + r.absYear; }
+  function mkOf(r) { return r.absYear + '-' + pad(r.absMonth); }
+  function nowIdx() { var t = new Date(); return t.getFullYear() * 12 + t.getMonth(); }
+
+  // Projeção só com o planejado (sem aportes realizados, sobras do orçamento ou acompanhamento de investimentos)
+  function plano() {
+    try {
+      var p = coletarParametros();
+      return projetar(Object.assign({}, p, { aportesRealizadosPorMes: [], sobras: [], sobrasInv: [] })).calcData;
+    } catch (e) { return null; }
+  }
+
+  function orcMes(d, mk) {
+    var o = { pr: 0, pd: 0, rr: 0, dr: 0, saldo: 0, lanc: false };
+    (d.categorias_renda || []).forEach(function(c) { o.pr += parseFloat((c.planejado || {})[mk]) || 0; });
+    (d.categorias_despesa || []).forEach(function(c) { o.pd += parseFloat((c.planejado || {})[mk]) || 0; });
+    (d.transacoes || []).forEach(function(t) { if (t.mesKey === mk && (t.tipo === 'renda' || t.tipo === 'despesa')) o.lanc = true; });
+    try {
+      o.rr = _orcSumTx('renda', null, mk); o.dr = _orcSumTx('despesa', null, mk);
+      var cx = _orcCaixaCalc(null, mk);
+      o.saldo = o.rr - o.dr - cx.efeito + cx.dedCarry;
+    } catch (e) { o.saldo = o.rr - o.dr; }
+    return o;
+  }
+
+  function coletar() {
+    var cd = (typeof calcData !== 'undefined' && calcData) ? calcData : [];
+    var pl = plano(), ni = nowIdx(), anos = {}, ordem = [];
+    var d = {}; try { d = _orcLoad(); } catch (e) {}
+    var lastConf = -1;
+    cd.forEach(function(r, k) { if (checks[r.month - 1]) lastConf = k; });
+
+    cd.forEach(function(r, k) {
+      var y = r.absYear, ix = y * 12 + r.absMonth - 1;
+      if (!anos[y]) { anos[y] = { ano: y, rows: [] }; ordem.push(y); }
+      anos[y].rows.push({ r: r, p: pl ? pl[k] : null, k: k, ix: ix, conf: !!checks[r.month - 1], enc: ix < ni || !!checks[r.month - 1] });
+    });
+
+    var metas = []; try { metas = window.metasAnaliseTodas ? window.metasAnaliseTodas() : []; } catch (e) {}
+    var mp = null; try { mp = window.lpComprasMapa ? window.lpComprasMapa() : null; } catch (e) {}
+    var hoje = new Date(), hk = hoje.getFullYear() + '-' + pad(hoje.getMonth() + 1) + '-' + pad(hoje.getDate());
+    var fech = d.fechamentos || {};
+
+    return ordem.map(function(y) {
+      var A = anos[y], R = A.rows, o = { ano: y, n: R.length, rows: R };
+      var enc = R.filter(function(x) { return x.enc; });
+      o.conf = R.filter(function(x) { return x.conf; }).length;
+      o.encN = enc.length;
+      var fut = R.every(function(x) { return x.ix > ni && !x.conf; });
+      o.estado = fut ? 'futuro' : (R[R.length - 1].ix < ni || R.every(function(x) { return x.enc; }) ? 'encerrado' : 'andamento');
+
+      // Patrimônio
+      var last = R[R.length - 1], refs = R.filter(function(x) { return x.conf; }), ref = refs.length ? refs[refs.length - 1] : null;
+      o.patPlanoFim = last.p ? last.p.patrimonio : null;
+      o.patProjFim = last.r.patrimonio;
+      o.ref = ref;
+      o.patPlanoRef = ref && ref.p ? ref.p.patrimonio : null;
+      o.patRealRef = ref ? ref.r.patrimonio : null;
+      o.juros = R.reduce(function(a, x) { return a + (x.r.jurosMes || 0); }, 0);
+
+      // Aportes (só meses encerrados: já passaram ou foram confirmados)
+      o.apPlanoAno = R.reduce(function(a, x) { return a + (x.p ? x.p.aporteTotal : x.r.aporte); }, 0);
+      o.apPlano = enc.reduce(function(a, x) { return a + (x.p ? x.p.aporteTotal : x.r.aporte); }, 0);
+      o.apReal = enc.reduce(function(a, x) { return a + (x.r.isRealizado ? x.r.aporteRealizado : 0); }, 0);
+      o.apSem = enc.filter(function(x) { return !x.r.isRealizado; }).length;
+
+      // Orçamento (meses encerrados) — mês corrente fica de fora por estar incompleto
+      var ob = { pr: 0, pd: 0, rr: 0, dr: 0, saldo: 0, meses: 0, mesesLanc: 0, prAno: 0, pdAno: 0 };
+      R.forEach(function(x) {
+        var mk = mkOf(x.r), m = orcMes(d, mk);
+        ob.prAno += m.pr; ob.pdAno += m.pd;
+        if (x.ix < ni) {
+          ob.meses++; if (m.lanc) { ob.mesesLanc++; ob.pr += m.pr; ob.pd += m.pd; ob.rr += m.rr; ob.dr += m.dr; ob.saldo += m.saldo; }
+        }
+      });
+      o.orc = ob;
+
+      // Metas de patrimônio com prazo no ano
+      o.metas = metas.filter(function(g) { return +String(g.ym).slice(0, 4) === y; });
+
+      // Objetivos
+      o.obj = [];
+      (typeof objetivos !== 'undefined' ? objetivos : []).forEach(function(ob2) {
+        var ph = cd.find(function(r) { return r.patrimonio >= ob2.alvo; });
+        var ch = cd.find(function(r) { return checks[r.month - 1] && r.patrimonio >= ob2.alvo; });
+        if (ch && ch.absYear === y) o.obj.push({ n: ob2.nome, alvo: ob2.alvo, st: 'ok', r: ch });
+        else if (!ch && ph && ph.absYear === y) o.obj.push({ n: ob2.nome, alvo: ob2.alvo, st: (ph.absYear * 12 + ph.absMonth - 1) < ni ? 'sem' : 'prev', r: ph });
+      });
+
+      // Marcos e eventos de vida
+      o.marcos = []; o.eventos = []; o.crise = null;
+      R.forEach(function(x) {
+        if (x.r.msLabel) o.marcos.push({ n: x.r.msLabel, r: x.r, st: x.k <= lastConf ? 'ok' : (x.ix < ni ? 'sem' : 'prev') });
+        (x.r.eventoLabels || []).forEach(function(e) { o.eventos.push({ e: e, r: x.r }); });
+        if (x.r.isCrisisYear && !o.crise) o.crise = x.r.yearTaxaAA;
+      });
+
+      // Lista de compras
+      var cs = (mp && mp.ano && mp.ano[String(y)]) || [];
+      o.compras = { itens: cs, ok: cs.filter(function(c) { return c.ok; }), venc: cs.filter(function(c) { return !c.ok && c.prev < hk; }),
+        totPrev: cs.reduce(function(a, c) { return a + c.total; }, 0), totOk: cs.filter(function(c) { return c.ok; }).reduce(function(a, c) { return a + c.total; }, 0) };
+
+      // Fechamentos mensais
+      o.fech = R.filter(function(x) { return fech[mkOf(x.r)]; }).length;
+      o.fechDev = R.filter(function(x) { return x.ix < ni; }).length;
+
+      o.checks = veredito(o);
+      return o;
+    });
+  }
+
+  // Cada item: s = 'ok' | 'bad' | 'na'
+  function veredito(o) {
+    var c = [];
+    function add(t, s, det) { c.push({ t: t, s: s, det: det }); }
+    var pas = o.rows.filter(function(x) { return x.r && (x.ix < nowIdx()); });
+    if (pas.length) {
+      var cf = pas.filter(function(x) { return x.conf; }).length;
+      add('Meses confirmados na Tabela', cf === pas.length ? 'ok' : 'bad', cf + ' de ' + pas.length + ' meses já encerrados');
+    } else add('Meses confirmados na Tabela', 'na', 'nenhum mês encerrado ainda');
+
+    if (o.encN && o.apPlano > 0) add('Aportes', o.apReal >= o.apPlano * 0.995 ? 'ok' : 'bad', 'realizado ' + brl(o.apReal) + ' de ' + brl(o.apPlano) + ' planejados (' + pc(o.apReal / o.apPlano * 100) + ')');
+    else add('Aportes', 'na', o.encN ? 'sem aporte planejado nos meses encerrados' : 'nenhum mês encerrado ainda');
+
+    if (o.ref && o.patPlanoRef > 0) add('Patrimônio', o.patRealRef >= o.patPlanoRef * 0.995 ? 'ok' : 'bad', 'em ' + lbl(o.ref.r) + ': real ' + brl(o.patRealRef) + ' × plano ' + brl(o.patPlanoRef));
+    else add('Patrimônio', 'na', 'nenhum mês do ano confirmado');
+
+    var ob = o.orc;
+    if (ob.mesesLanc && ob.pr > 0) add('Renda do orçamento', ob.rr >= ob.pr * 0.995 ? 'ok' : 'bad', 'real ' + brl(ob.rr) + ' × planejado ' + brl(ob.pr));
+    else add('Renda do orçamento', 'na', ob.mesesLanc ? 'sem renda planejada' : 'sem lançamentos nos meses encerrados');
+    if (ob.mesesLanc && ob.pd > 0) add('Despesas do orçamento', ob.dr <= ob.pd * 1.005 ? 'ok' : 'bad', 'real ' + brl(ob.dr) + ' × planejado ' + brl(ob.pd));
+    else add('Despesas do orçamento', 'na', ob.mesesLanc ? 'sem despesa planejada' : 'sem lançamentos nos meses encerrados');
+
+    if (o.metas.length) {
+      var okN = o.metas.filter(function(g) { return g.st === 'ok'; }).length;
+      var bad = o.metas.filter(function(g) { return g.st === 'miss' || g.st === 'late' || g.st === 'okLate'; }).length;
+      add('Metas de patrimônio', bad ? 'bad' : (okN === o.metas.length ? 'ok' : 'na'), okN + ' de ' + o.metas.length + ' atingida(s) no prazo');
+    }
+    var cp = o.compras;
+    if (cp.itens.length) {
+      var jaVenc = cp.ok.length + cp.venc.length;
+      if (jaVenc) add('Compras planejadas', cp.venc.length ? 'bad' : 'ok', cp.ok.length + ' de ' + cp.itens.length + ' compradas' + (cp.venc.length ? ' · ' + cp.venc.length + ' vencida(s) sem compra' : ''));
+      else add('Compras planejadas', 'na', cp.itens.length + ' prevista(s), ainda no prazo');
+    }
+    return c;
+  }
+
+  function nota(o) {
+    var ok = o.checks.filter(function(x) { return x.s === 'ok'; }).length, bad = o.checks.filter(function(x) { return x.s === 'bad'; }).length;
+    if (!ok && !bad) return { t: o.estado === 'futuro' ? 'Ano futuro — só projeção' : 'Sem dados reais para avaliar', c: 'var(--text3)', ok: ok, bad: bad };
+    var p = ok / (ok + bad);
+    if (p >= 0.8) return { t: 'Dentro do planejado', c: 'var(--green)', ok: ok, bad: bad };
+    if (p >= 0.5) return { t: 'Parcialmente dentro do planejado', c: 'var(--gold2)', ok: ok, bad: bad };
+    return { t: 'Abaixo do planejado', c: 'var(--red)', ok: ok, bad: bad };
+  }
+
+  var METAS_CHIP = { ok: ['✅ Atingida', 'var(--green)'], okLate: ['✅ Atingida após o prazo', 'var(--gold2)'], run: ['⏳ Em andamento', 'var(--blue)'],
+    cov: ['✨ Garantida pelos rendimentos', 'var(--gold2)'], miss: ['❌ Não atingida no prazo', 'var(--red)'], late: ['⚠ Prazo vencido, sem confirmação', 'var(--red)'] };
+  var ST_CHIP = { ok: ['✅ Confirmado', 'var(--green)'], sem: ['⚠ Previsto, sem confirmação', 'var(--red)'], prev: ['⏳ Previsto', 'var(--text3)'] };
+
+  function css() {
+    if (document.getElementById('retro-css')) return;
+    var s = document.createElement('style'); s.id = 'retro-css';
+    s.textContent =
+      '#retro-ov{position:fixed;inset:0;background:var(--bg);z-index:10200;display:none;flex-direction:column}' +
+      'body.retro-open #icon-rail-undo-btn,body.retro-open #icon-rail-redo-btn{display:none}' +
+      '#retro-ov.open{display:flex}' +
+      '.rt-top{display:flex;align-items:center;gap:.5rem;padding:max(.7rem,env(safe-area-inset-top)) .9rem .6rem;border-bottom:1px solid var(--border2);background:var(--surface)}' +
+      '.rt-ti{font-family:"Playfair Display",serif;font-size:1.05rem;font-weight:600;color:var(--gold2);flex:1}' +
+      '.rt-x{background:var(--surface3);border:1px solid var(--border3);color:var(--text);border-radius:8px;padding:.35rem .7rem;font-size:.75rem;cursor:pointer}' +
+      '.rt-yrs{display:flex;gap:.4rem;overflow-x:auto;padding:.6rem .9rem;border-bottom:1px solid var(--border);scrollbar-width:none}' +
+      '.rt-yrs::-webkit-scrollbar{display:none}' +
+      '.rt-y{flex:0 0 auto;background:var(--surface2);border:1px solid var(--border3);color:var(--text2);border-radius:999px;padding:.3rem .75rem;font-size:.75rem;cursor:pointer;font-family:inherit}' +
+      '.rt-y.on{background:var(--gold-dim);border-color:var(--gold);color:var(--gold2);font-weight:600}' +
+      '.rt-y i{font-style:normal;margin-left:.3rem;font-size:.6rem}' +
+      '.rt-bd{flex:1;overflow-y:auto;padding:.9rem 3.6rem calc(1.5rem + env(safe-area-inset-bottom)) .9rem;-webkit-overflow-scrolling:touch}' +
+      '.rt-in{max-width:760px;margin:0 auto}' +
+      '.rt-hero{background:var(--surface2);border:1px solid var(--border3);border-left:3px solid var(--gold);border-radius:12px;padding:.8rem .9rem;margin-bottom:.8rem}' +
+      '.rt-h1{font-size:1.4rem;font-weight:700;color:var(--text);line-height:1.2}' +
+      '.rt-h2{font-size:.8rem;font-weight:600;margin-top:.15rem}' +
+      '.rt-h3{font-size:.68rem;color:var(--text3);margin-top:.25rem}' +
+      '.rt-sec{background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:.75rem .85rem;margin-bottom:.7rem}' +
+      '.rt-st{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold2);margin-bottom:.5rem}' +
+      '.rt-g{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}' +
+      '.rt-c{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:.45rem .55rem}' +
+      '.rt-c i{display:block;font-style:normal;font-size:.6rem;color:var(--text3);margin-bottom:.1rem}' +
+      '.rt-c b{font-size:.78rem;color:var(--text);font-weight:600;word-break:break-word}' +
+      '.rt-c small{display:block;font-size:.6rem;color:var(--text3);margin-top:.1rem}' +
+      '.rt-ck{display:flex;gap:.5rem;padding:.4rem 0;border-top:1px solid var(--border);font-size:.74rem;line-height:1.35}' +
+      '.rt-ck:first-of-type{border-top:0}' +
+      '.rt-ck>span:first-child{flex:0 0 1.3rem;text-align:center}' +
+      '.rt-ck b{display:block;color:var(--text);font-weight:600}' +
+      '.rt-ck em{font-style:normal;color:var(--text2);font-size:.68rem}' +
+      '.rt-li{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;padding:.4rem 0;border-top:1px solid var(--border);font-size:.74rem}' +
+      '.rt-li:first-of-type{border-top:0}' +
+      '.rt-li>div:first-child{min-width:0;color:var(--text)}' +
+      '.rt-li small{display:block;color:var(--text3);font-size:.64rem;margin-top:.1rem}' +
+      '.rt-chip{font-size:.64rem;font-weight:600;text-align:right;flex:0 0 auto;max-width:48%}' +
+      '.rt-bar{height:6px;background:var(--surface3);border-radius:4px;overflow:hidden;margin-top:.3rem}' +
+      '.rt-bar>div{height:100%;border-radius:4px}' +
+      '.rt-n{font-size:.66rem;color:var(--text3);line-height:1.4;margin-top:.45rem}' +
+      '.rt-tb{width:100%;border-collapse:collapse;font-size:.68rem}' +
+      '.rt-tb th{color:var(--text3);font-weight:600;text-align:right;padding:.35rem .4rem;border-bottom:1px solid var(--border2);white-space:nowrap}' +
+      '.rt-tb td{padding:.4rem;text-align:right;border-bottom:1px solid var(--border);color:var(--text);white-space:nowrap}' +
+      '.rt-tb th:first-child,.rt-tb td:first-child{text-align:left;position:sticky;left:0;background:var(--surface2)}' +
+      '.rt-tb tr{cursor:pointer}' +
+      '.rt-tb tr.on td{background:var(--gold-dim)}' +
+      '.rt-sc{overflow-x:auto}';
+    document.head.appendChild(s);
+  }
+
+  function cell(t, v, sub) { return '<div class="rt-c"><i>' + t + '</i><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
+  function dif(real, plano, inv) {
+    if (!(plano > 0)) return '';
+    var d = real - plano, bom = inv ? d <= 0.005 * plano : d >= -0.005 * plano;
+    return '<span style="color:' + (bom ? 'var(--green)' : 'var(--red)') + '">' + (d > 0 ? '+' : '') + brl(d) + '</span>';
+  }
+
+  function secao(tit, corpo) { return '<div class="rt-sec"><div class="rt-st">' + tit + '</div>' + corpo + '</div>'; }
+
+  function anoHtml(o) {
+    var n = nota(o), h = '';
+    var estTxt = o.estado === 'futuro' ? 'Ano futuro' : o.estado === 'andamento' ? 'Ano em andamento' : 'Ano encerrado';
+    h += '<div class="rt-hero"><div class="rt-h1">' + o.ano + '</div><div class="rt-h2" style="color:' + n.c + '">' + esc(n.t) + (n.ok + n.bad ? ' · ' + n.ok + ' de ' + (n.ok + n.bad) + ' verificações ✓' : '') + '</div>' +
+      '<div class="rt-h3">' + estTxt + ' · ' + o.n + (o.n === 1 ? ' mês' : ' meses') + ' na projeção · ' + o.conf + ' confirmado' + (o.conf === 1 ? '' : 's') + ' (✓) na Tabela</div></div>';
+
+    // 1 · Verificação
+    h += secao('✔ Verificação do ano', o.checks.map(function(c) {
+      return '<div class="rt-ck"><span>' + (c.s === 'ok' ? '✅' : c.s === 'bad' ? '❌' : '➖') + '</span><div><b>' + esc(c.t) + '</b><em>' + esc(c.det) + '</em></div></div>';
+    }).join('') + '<div class="rt-n">✅ dentro do planejado · ❌ abaixo do planejado · ➖ ainda sem dados para comparar. Só entram meses já encerrados (passaram ou foram confirmados).</div>');
+
+    // 2 · Patrimônio
+    var g = '';
+    g += cell('Patrimônio planejado (fim do ano)', o.patPlanoFim != null ? brl(o.patPlanoFim) : '—', 'só aportes planejados');
+    g += cell('Patrimônio com o real (fim do ano)', brl(o.patProjFim), o.conf ? 'real até ' + lbl(o.ref.r) + ', projeção depois' : 'ainda só projeção');
+    if (o.ref) {
+      g += cell('Último mês confirmado: real', brl(o.patRealRef), lbl(o.ref.r));
+      g += cell('Último mês confirmado: plano', o.patPlanoRef != null ? brl(o.patPlanoRef) : '—', o.patPlanoRef != null ? dif(o.patRealRef, o.patPlanoRef) : '');
+    }
+    g += cell('Juros do ano', brl(o.juros), 'inclui parte projetada');
+    h += secao('💰 Patrimônio', '<div class="rt-g">' + g + '</div>');
+
+    // 3 · Aportes
+    var ag = '';
+    ag += cell('Planejado no ano todo', brl(o.apPlanoAno), o.n + ' meses');
+    ag += cell('Planejado (meses encerrados)', brl(o.apPlano), o.encN + (o.encN === 1 ? ' mês' : ' meses'));
+    ag += cell('Realizado (meses encerrados)', brl(o.apReal), o.encN ? dif(o.apReal, o.apPlano) : '');
+    ag += cell('Cumprimento', o.apPlano > 0 ? pc(o.apReal / o.apPlano * 100) : '—', o.apSem ? o.apSem + (o.apSem === 1 ? ' mês' : ' meses') + ' sem aporte real lançado' : (o.encN ? 'todos os meses com aporte real' : ''));
+    h += secao('📥 Aportes', '<div class="rt-g">' + ag + '</div>' +
+      (o.apPlano > 0 ? '<div class="rt-bar"><div style="width:' + Math.min(100, o.apReal / o.apPlano * 100) + '%;background:' + (o.apReal >= o.apPlano * 0.995 ? 'var(--green)' : 'var(--gold)') + '"></div></div>' : '') +
+      (o.apSem ? '<div class="rt-n">Mês sem Aporte Realizado lançado conta como R$ 0,00 aqui (o que de fato foi aportado); na Tabela de Projeção o app usa o planejado nesses meses.</div>' : ''));
+
+    // 4 · Orçamento
+    var ob = o.orc, og = '';
+    og += cell('Renda planejada × real', brl(ob.pr) + ' × ' + brl(ob.rr), ob.mesesLanc ? dif(ob.rr, ob.pr) : '');
+    og += cell('Despesa planejada × real', brl(ob.pd) + ' × ' + brl(ob.dr), ob.mesesLanc ? dif(ob.dr, ob.pd, true) : '');
+    og += cell('Saldo real dos meses', brl(ob.saldo), 'renda − despesa − caixinha');
+    og += cell('Meses com lançamentos', ob.mesesLanc + ' de ' + ob.meses, 'meses encerrados do ano');
+    h += secao('🧾 Orçamento mensal', '<div class="rt-g">' + og + '</div><div class="rt-n">Plano do ano todo: renda ' + brl(ob.prAno) + ' · despesa ' + brl(ob.pdAno) + '. A comparação usa só meses encerrados com lançamentos.</div>');
+
+    // 5 · Metas
+    if (o.metas.length) {
+      h += secao('🏁 Metas de patrimônio do ano', o.metas.map(function(m) {
+        var ch = METAS_CHIP[m.st] || ['—', 'var(--text3)'];
+        return '<div class="rt-li"><div>' + brl(m.alvo) + '<small>prazo ' + m.ym.slice(5, 7) + '/' + m.ym.slice(0, 4) + (m.idade ? ' · ' + m.idade + ' anos' : '') +
+          (m.atingida ? '' : (m.src === 'inicial' ? ' · nenhum mês confirmado ainda' : ' · confirmado ' + brl(m.base) + ' (' + pc(m.pct) + ')' + (m.falta > 0 ? ' · faltam ' + brl(m.falta) : ''))) + '</small>' +
+          '<div class="rt-bar"><div style="width:' + (m.atingida ? 100 : (m.src === 'inicial' ? 0 : m.pct)) + '%;background:' + ch[1] + '"></div></div></div><div class="rt-chip" style="color:' + ch[1] + '">' + ch[0] + '</div></div>';
+      }).join(''));
+    }
+
+    // 6 · Objetivos e marcos
+    var om = '';
+    o.obj.forEach(function(x) { var ch = ST_CHIP[x.st]; om += '<div class="rt-li"><div>🎯 ' + esc(x.n) + '<small>' + brl(x.alvo) + ' · ' + (x.st === 'ok' ? 'confirmado' : 'previsto') + ' em ' + lbl(x.r) + '</small></div><div class="rt-chip" style="color:' + ch[1] + '">' + ch[0] + '</div></div>'; });
+    o.marcos.forEach(function(x) { var ch = ST_CHIP[x.st]; om += '<div class="rt-li"><div>🏆 ' + esc(x.n) + '<small>projetado para ' + lbl(x.r) + '</small></div><div class="rt-chip" style="color:' + ch[1] + '">' + ch[0] + '</div></div>'; });
+    if (om) h += secao('🎯 Objetivos e marcos do ano', om);
+
+    // 7 · Eventos de vida
+    if (o.eventos.length || o.crise != null) {
+      var ev = '';
+      if (o.crise != null) ev += '<div class="rt-li"><div>⚠️ Cenário de crise ativo neste ano<small>rentabilidade do ano: ' + pc(o.crise) + ' a.a.</small></div></div>';
+      o.eventos.forEach(function(x) {
+        var sai = x.e.tipo === 'saida';
+        ev += '<div class="rt-li"><div>' + esc(x.e.desc || 'Evento') + '<small>' + lbl(x.r) + ' · ' + (sai ? 'saída' : 'entrada') + ' planejada</small></div><div class="rt-chip" style="color:' + (sai ? 'var(--red)' : 'var(--green)') + '">' + (sai ? '−' : '+') + brl(x.e.val) + '</div></div>';
+      });
+      h += secao('🧭 Eventos de vida', ev);
+    }
+
+    // 8 · Compras
+    var cp = o.compras;
+    if (cp.itens.length) {
+      h += secao('🛒 Lista de compras', '<div class="rt-g">' + cell('Compradas', cp.ok.length + ' de ' + cp.itens.length, brl(cp.totOk) + ' de ' + brl(cp.totPrev)) + cell('Vencidas sem compra', String(cp.venc.length), cp.venc.length ? 'prazo passou' : 'nenhuma') + '</div>' +
+        cp.venc.slice(0, 6).map(function(c) { return '<div class="rt-li"><div>' + esc(c.nome) + '<small>previsto ' + c.prev.slice(8, 10) + '/' + c.prev.slice(5, 7) + '/' + c.prev.slice(0, 4) + '</small></div><div class="rt-chip" style="color:var(--red)">' + brl(c.total) + '</div></div>'; }).join(''));
+    }
+
+    // 9 · Fechamentos
+    if (o.fechDev) h += secao('🔒 Fechamentos mensais', '<div class="rt-g">' + cell('Meses fechados', o.fech + ' de ' + o.fechDev, 'meses já encerrados') + '</div>');
+
+    return h;
+  }
+
+  function geralHtml(L) {
+    var h = '<div class="rt-sec"><div class="rt-st">📚 Comparativo entre os anos</div><div class="rt-sc"><table class="rt-tb"><thead><tr><th>Ano</th><th>Patrimônio plano</th><th>Com o real</th><th>Aportes real × plano</th><th>Verificações</th></tr></thead><tbody>';
+    L.forEach(function(o) {
+      var n = nota(o);
+      h += '<tr class="' + (o.ano === st.ano ? 'on' : '') + '" onclick="retroAno(' + o.ano + ')"><td>' + o.ano + '</td><td>' + (o.patPlanoFim != null ? brl(o.patPlanoFim) : '—') + '</td><td>' + brl(o.patProjFim) + '</td><td>' +
+        (o.encN ? brl(o.apReal) + ' × ' + brl(o.apPlano) : '—') + '</td><td style="color:' + n.c + '">' + (n.ok + n.bad ? n.ok + '/' + (n.ok + n.bad) + ' ✓' : '—') + '</td></tr>';
+    });
+    return h + '</tbody></table></div></div>';
+  }
+
+  function render() {
+    var ov = document.getElementById('retro-ov'); if (!ov) return;
+    var L; try { L = _anos = coletar(); } catch (e) { L = []; console.warn('Retrospectiva:', e); }
+    var yrs = document.getElementById('rt-yrs'), bd = document.getElementById('rt-bd');
+    if (!L.length) { yrs.innerHTML = ''; bd.innerHTML = '<div class="rt-in"><div class="rt-sec">Nenhum dado de projeção para resumir.</div></div>'; return; }
+    if (!L.some(function(o) { return o.ano === st.ano; })) {
+      var hoje = new Date().getFullYear();
+      st.ano = L.some(function(o) { return o.ano === hoje; }) ? hoje : L[0].ano;
+    }
+    yrs.innerHTML = L.map(function(o) {
+      var n = nota(o);
+      return '<button type="button" class="rt-y' + (o.ano === st.ano ? ' on' : '') + '" onclick="retroAno(' + o.ano + ')">' + o.ano + '<i style="color:' + n.c + '">●</i></button>';
+    }).join('');
+    var cur = L.filter(function(o) { return o.ano === st.ano; })[0];
+    bd.innerHTML = '<div class="rt-in">' + anoHtml(cur) + geralHtml(L) + '</div>';
+    var on = yrs.querySelector('.rt-y.on'); if (on && on.scrollIntoView) { try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
+  }
+
+  window.retroAbrir = function() {
+    css();
+    var ov = document.getElementById('retro-ov');
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'retro-ov';
+      ov.innerHTML = '<div class="rt-top"><div class="rt-ti">📆 Retrospectiva anual</div><button type="button" class="rt-x" onclick="retroFechar()">Voltar</button></div><div class="rt-yrs" id="rt-yrs"></div><div class="rt-bd" id="rt-bd"></div>';
+      document.body.appendChild(ov);
+    }
+    render();
+    ov.classList.add('open'); document.body.classList.add('retro-open');
+    var bd = document.getElementById('rt-bd'); if (bd) bd.scrollTop = 0;
+  };
+  window.retroFechar = function() { var ov = document.getElementById('retro-ov'); if (ov) ov.classList.remove('open'); document.body.classList.remove('retro-open'); };
+  window.retroAno = function(a) { st.ano = a; render(); var bd = document.getElementById('rt-bd'); if (bd) bd.scrollTop = 0; };
+  document.addEventListener('keydown', function(e) { var ov = document.getElementById('retro-ov'); if (e.key === 'Escape' && ov && ov.classList.contains('open')) retroFechar(); });
 })();
 </script>
 </body>
