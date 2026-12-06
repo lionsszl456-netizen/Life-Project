@@ -22677,7 +22677,14 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
 .lpn-tab.on i{ background: var(--gold2); color: #111; }
 .lpn-tab.pend.on{ background: rgba(249,115,22,0.13); border-color: rgba(249,115,22,0.55); color: var(--orange2); }
 .lpn-tab.pend.on i{ background: var(--orange2); }
-.lpn-hint{ margin-top: 0.55rem; display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.6rem; color: var(--text3); }
+.lpn-hint{ margin-top: 0.55rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.5rem; font-size: 0.6rem; color: var(--text3); }
+.lpn-hint .lpn-note{ flex-basis: 100%; text-align: center; opacity: 0.85; }
+.lpn-trash{ flex: none; margin-left: auto; height: 36px; min-width: 36px; border-radius: 10px; border: 1px solid rgba(239,68,68,0.45); background: var(--surface2); color: var(--red2); display: flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0 8px; font-size: 0.68rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lpn-trash[hidden]{ display: none; }
+.lpn-trash svg{ width: 17px; height: 17px; display: block; pointer-events: none; }
+.lpn-trash span{ display: none; white-space: nowrap; }
+.lpn-trash.arm{ background: var(--red); border-color: var(--red); color: #fff; }
+.lpn-trash.arm span{ display: inline; }
 .lpn-body{ flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0.4rem 0.8rem calc(2.5rem + env(safe-area-inset-bottom, 0px)); }
 .lpn-gh{ display: flex; align-items: center; gap: 0.4rem; margin: 1rem 0.2rem 0.45rem; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text2); }
 .lpn-gh span{ flex: 1; }
@@ -22690,6 +22697,7 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
 .lpn-bg.l{ justify-content: flex-start; background: rgba(16,217,142,0.22); color: var(--green); }
 .lpn-bg.r{ justify-content: flex-end; background: rgba(249,115,22,0.24); color: var(--orange2); }
 .lpn-bg.n{ background: rgba(79,142,247,0.22); color: var(--blue2); }
+.lpn-bg.d{ background: rgba(239,68,68,0.26); color: var(--red2); }
 .lpn-sw.dl .lpn-bg.l, .lpn-sw.dr .lpn-bg.r{ opacity: 1; }
 .lpn-sw.go .lpn-bg{ font-size: 0.86rem; }
 .lpn-card{ position: relative; display: flex; gap: 0.65rem; padding: 0.75rem 0.8rem 0.65rem; background: var(--surface2); border: 1px solid var(--border2); border-left: 3px solid var(--blue); border-radius: 14px; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; transition: transform 0.2s ease, opacity 0.2s ease; }
@@ -22730,6 +22738,7 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
         <div class="lpn-title" id="lpn-title">🔔 Notificações</div>
         <div class="lpn-sub" id="lpn-sub"></div>
       </div>
+      <button type="button" class="lpn-trash" id="lpn-trash" data-a="lixo" hidden title="Apagar todas as concluídas" aria-label="Apagar todas as notificações concluídas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>Apagar tudo?</span></button>
     </div>
     <div class="lpn-tabs" id="lpn-tabs"></div>
     <div class="lpn-hint" id="lpn-hint"></div>
@@ -22745,7 +22754,7 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
 // Deslizar para a ESQUERDA = Pendente · deslizar para a DIREITA = Concluir. O estado fica em lp_notif_state_v1 (neste aparelho).
 (function() {
   'use strict';
-  var SKEY = 'lp_notif_state_v1', JANELA_DIAS = 31, DIA_MS = 86400000;
+  var SKEY = 'lp_notif_state_v1', JANELA_DIAS = 31, DIA_MS = 86400000, DONE_TTL_DIAS = 7;   // concluídas são apagadas de vez 7 dias depois
   var GRUPOS = [
     { id: 'agenda', ic: '📅', t: 'Agenda Mensal' },
     { id: 'seg',    ic: '🛡️', t: 'Avisos de segurança' },
@@ -22770,9 +22779,19 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
     return { v: 1, st: {} };
   }
   function sSave(d) {
-    var lim = Date.now() - 120 * DIA_MS;
-    Object.keys(d.st).forEach(function(k) { if ((d.st[k].t || 0) < lim) delete d.st[k]; });
+    var agora = Date.now();
+    // 'del' = notificação apagada de vez: fica só como marca (para o aviso não voltar às Novas enquanto a origem ainda o gerar)
+    Object.keys(d.st).forEach(function(k) { if ((d.st[k].t || 0) < agora - (d.st[k].s === 'del' ? 400 : 120) * DIA_MS) delete d.st[k]; });
     try { lpLsSet(SKEY, JSON.stringify(d)); } catch (e) {}
+  }
+  // Apaga em definitivo (sem aviso) as concluídas há mais de 7 dias.
+  function purgar(vivos) {
+    var d = sLoad(), lim = Date.now() - DONE_TTL_DIAS * DIA_MS, mud = false;
+    Object.keys(d.st).forEach(function(k) {
+      var s = d.st[k];
+      if (s.s === 'done' && (s.t || 0) < lim) { if (vivos[k]) d.st[k] = { s: 'del', t: Date.now() }; else delete d.st[k]; mud = true; }
+    });
+    if (mud) sSave(d);
   }
 
   // ── coleta das notificações ───────────────────────────────────────────────────
@@ -22873,7 +22892,9 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
   }
 
   function calc() {
-    var itens = coletar(), S = sLoad().st, mapa = {};
+    var itens = coletar(), S, mapa = {}, vivos = {};
+    itens.forEach(function(i) { vivos[i.id] = 1; });
+    purgar(vivos); S = sLoad().st;
     L = { novas: [], pend: [], done: [] };
     itens.forEach(function(i) {
       mapa[i.id] = i; var s = S[i.id];
@@ -22909,13 +22930,13 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
   var ACOES = {
     novas: { r: ['ok', '✓ Concluir'],  l: ['pend', '⏳ Pendente'] },
     pend:  { r: ['ok', '✓ Concluir'],  l: ['novo', '↩ Voltar às novas'] },
-    done:  { r: ['novo', '↩ Reabrir'], l: ['novo', '↩ Reabrir'] }
+    done:  { r: ['del', '🗑 Apagar'],  l: ['novo', '↩ Reabrir'] }
   };
 
   function cartao(it) {
     var A = ACOES[view];
     var h = '<div class="lpn-sw" data-id="' + esc(it.id) + '">' +
-      '<div class="lpn-bg l' + (A.r[0] === 'novo' ? ' n' : '') + '">' + A.r[1] + '</div><div class="lpn-bg r' + (A.l[0] === 'novo' ? ' n' : '') + '">' + A.l[1] + '</div>' +
+      '<div class="lpn-bg l' + (A.r[0] === 'novo' ? ' n' : A.r[0] === 'del' ? ' d' : '') + '">' + A.r[1] + '</div><div class="lpn-bg r' + (A.l[0] === 'novo' ? ' n' : '') + '">' + A.l[1] + '</div>' +
       '<div class="lpn-card t-' + esc(it.tipo || 'info') + '" data-id="' + esc(it.id) + '"><div class="lpn-ic">' + (it.ic || '🔔') + '</div><div class="lpn-bd">' +
       '<div class="lpn-tt">' + esc(it.t) + '</div>' + (it.q ? '<span class="lpn-q' + (it.qlate ? ' late' : '') + '">' + esc(it.q) + '</span>' : '') +
       (it.info ? '<div class="lpn-in">' + (it.html ? it.info : esc(it.info)) + '</div>' : '');
@@ -22941,12 +22962,13 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
       '<button type="button" class="lpn-tab' + (view === 'done' ? ' on' : '') + '" data-v="done">✓ Concluídas <i>' + nD + '</i></button>';
     $('lpn-hint').innerHTML = view === 'novas' ? '<span>← Deslize p/ esquerda: <b>Pendente</b></span><span><b>Concluir</b>: deslize p/ direita →</span>' :
       view === 'pend' ? '<span>← Deslize p/ esquerda: <b>Voltar às novas</b></span><span><b>Concluir</b>: deslize p/ direita →</span>' :
-      '<span>Deslize para qualquer lado para <b>reabrir</b></span>';
+      '<span>← Deslize p/ esquerda: <b>Reabrir</b></span><span><b>Apagar</b>: deslize p/ direita →</span><span class="lpn-note">🗑 Concluídas são apagadas sozinhas após ' + DONE_TTL_DIAS + ' dias</span>';
+    var tb = $('lpn-trash'); if (tb) { tb.hidden = !(view === 'done' && nD > 0); if (tb.hidden) desarmaLixo(); }
     var lista = L[view], body = $('lpn-body');
     if (!lista.length) {
       body.innerHTML = view === 'novas' ? '<div class="lpn-empty"><b>✅</b>Tudo em dia. Nenhuma notificação nova.</div>' :
         view === 'pend' ? '<div class="lpn-empty"><b>⏳</b>Nada pendente.<br>Deslize um aviso para a esquerda para guardá-lo aqui.</div>' :
-        '<div class="lpn-empty"><b>✓</b>Nenhuma notificação concluída ainda.<br>Deslize um aviso para a direita para concluí-lo.</div>';
+        '<div class="lpn-empty"><b>✓</b>Nenhuma notificação concluída.<br>Conclua um aviso deslizando-o para a direita na aba Novas.</div>';
       return;
     }
     var h = '';
@@ -22964,11 +22986,29 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
     if (!it) return;
     if (acao === 'novo') delete d.st[id];
     else if (acao === 'ok') d.st[id] = { s: 'done', t: Date.now() };
+    else if (acao === 'del') d.st[id] = { s: 'del', t: Date.now() };
     else if (acao === 'pend') d.st[id] = { s: 'pend', t: Date.now(), item: slim(it) };
     sSave(d);
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
-    var msg = acao === 'ok' ? 'Concluída' : acao === 'pend' ? 'Marcada como pendente' : view === 'done' ? 'Reaberta' : 'Voltou às novas';
+    var msg = acao === 'ok' ? 'Concluída' : acao === 'del' ? 'Apagada' : acao === 'pend' ? 'Marcada como pendente' : view === 'done' ? 'Reaberta' : 'Voltou às novas';
     snack(msg, function() { var d2 = sLoad(); if (prev) d2.st[id] = prev; else delete d2.st[id]; sSave(d2); calc(); render(); });
+    calc(); render();
+  }
+  // Lixeira do topo: 1º toque arma ("Apagar tudo?"), 2º toque apaga todas as concluídas (com Desfazer por alguns segundos).
+  var lixoT = 0;
+  function desarmaLixo() { clearTimeout(lixoT); var b = $('lpn-trash'); if (b) b.classList.remove('arm'); }
+  function apagarTudo() {
+    var b = $('lpn-trash'); if (!b) return;
+    if (!b.classList.contains('arm')) { b.classList.add('arm'); clearTimeout(lixoT); lixoT = setTimeout(desarmaLixo, 3500); return; }
+    desarmaLixo();
+    var ids = L.done.map(function(i) { return i.id; }); if (!ids.length) return;
+    var d = sLoad(), prev = {}, agora = Date.now();
+    ids.forEach(function(id) { prev[id] = d.st[id] ? JSON.parse(JSON.stringify(d.st[id])) : null; d.st[id] = { s: 'del', t: agora }; });
+    sSave(d);
+    try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) {}
+    snack(ids.length + (ids.length > 1 ? ' notificações apagadas' : ' notificação apagada'), function() {
+      var d2 = sLoad(); ids.forEach(function(id) { if (prev[id]) d2.st[id] = prev[id]; else delete d2.st[id]; }); sSave(d2); calc(); render();
+    });
     calc(); render();
   }
   function sai(sw, dir, cb) {
@@ -23011,6 +23051,7 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
     var pg = $('lpn-page'), bell = $('icon-rail-bell-btn');
     if (pg) pg.classList.remove('open'); document.body.classList.remove('lpn-open'); if (bell) bell.classList.remove('on');
     var s = $('lpn-snack'); if (s) s.hidden = true;
+    desarmaLixo();
   }
   function aberto() { var pg = $('lpn-page'); return !!pg && pg.classList.contains('open'); }
   window.lpNotifToggle = function() { if (aberto()) fechar(); else abrir(); };
@@ -23023,9 +23064,10 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
     pg.addEventListener('click', function(e) {
       if (Date.now() - movedAt < 350) { e.stopPropagation(); e.preventDefault(); return; }   // soltar de um arrasto não conta como toque
       var b = e.target.closest('[data-a],[data-v]'); if (!b) return;
-      if (b.dataset.v) { view = b.dataset.v; render(); $('lpn-body').scrollTop = 0; return; }
+      if (b.dataset.v) { view = b.dataset.v; desarmaLixo(); render(); $('lpn-body').scrollTop = 0; return; }
       var a = b.dataset.a;
       if (a === 'close') return fechar();
+      if (a === 'lixo') return apagarTudo();
       var sw = b.closest('.lpn-sw'), id = sw && sw.dataset.id; if (!id) return;
       if (a === 'ir') return ir(cur[id]);
       if (a === 'ok' || a === 'pend' || a === 'novo') sai(sw, a === 'ok' ? 1 : -1, function() { aplicar(id, a); });
