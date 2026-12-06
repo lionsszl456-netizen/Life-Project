@@ -16181,8 +16181,8 @@ function openAtivosModal(tipo) {
     const a = d.ativos.find(x => x.id === id);
     if (!a) return;
     if (field === 'nome') a.nome = val;
-    else if (field === 'dataRec') a.dataRec = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : '';
-    else if (field === 'rec') a.rec = val === 'unico' ? 'unico' : 'mensal';
+    else if (field === 'dataRec') { a.dataRec = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : ''; a.iniRec = a.dataRec; }   // data escrita à mão = novo início
+    else if (field === 'rec') { a.rec = val === 'unico' ? 'unico' : 'mensal'; if (a.rec === 'unico') a.iniRec = a.dataRec || ''; }
     else a[field] = parseFloat(val) || 0;
     _save();
   };
@@ -16219,8 +16219,10 @@ function openAtivosModal(tipo) {
   // ── Datas de recebimento: Agenda e Orçamento ───────────────
   // a.dataRec = 'AAAA-MM-DD' (previsão de recebimento); a.rec = 'mensal' (repete todo mês a partir da data) ou 'unico'.
   // Dia 29–31 em mês menor cai no último dia do mês (igual à Agenda).
+  // a.iniRec = primeira data escrita (início e dia do mês fixos); a.dataRec avança sozinha para o próximo recebimento (_divRolar).
+  function _divIni(a) { return /^\d{4}-\d{2}-\d{2}$/.test(a.iniRec || '') ? a.iniRec : (a.dataRec || ''); }
   function _divDia(a, ano, m0) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a.dataRec || '');
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(_divIni(a));
     if (!m) return 0;
     const diff = (ano - +m[1]) * 12 + (m0 - (+m[2] - 1));
     if (diff < 0) return 0;
@@ -16229,6 +16231,31 @@ function openAtivosModal(tipo) {
   }
   function _divValor(a) { return Math.round((parseFloat(a.qtd) || 0) * (parseFloat(a.divPorPapel) || 0) * 100) / 100; }
   const _p2 = n => (n < 10 ? '0' : '') + n;
+
+  // Recebimento Mensal: um dia depois da data (hoje > data), ela passa sozinha para o mesmo dia do mês seguinte
+  // (dia 29–31 em mês menor cai no último dia, e volta ao dia original depois). "Único" não muda.
+  // Idempotente (todos os aparelhos chegam à mesma data) e não entra no desfazer.
+  function _divRolar() {
+    try {
+      const d = _getData(), t = new Date(), hoje = t.getFullYear() + '-' + _p2(t.getMonth() + 1) + '-' + _p2(t.getDate());
+      let mudou = false;
+      d.ativos.forEach(a => {
+        if (a.rec === 'unico') return;
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a.dataRec || '');
+        if (!m || a.dataRec >= hoje) return;
+        const dia = +_divIni(a).slice(8, 10);
+        let ano = +m[1], m0 = +m[2] - 1, nova = a.dataRec, n = 0;
+        while (nova < hoje && n++ < 1200) {
+          m0++; if (m0 > 11) { m0 = 0; ano++; }
+          nova = ano + '-' + _p2(m0 + 1) + '-' + _p2(Math.min(dia, new Date(ano, m0 + 1, 0).getDate()));
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(a.iniRec || '')) a.iniRec = a.dataRec;
+        a.dataRec = nova; mudou = true;
+      });
+      if (mudou) lpLsSet(DIV_KEY, JSON.stringify(d));
+      return mudou;
+    } catch (e) { return false; }
+  }
 
   // Dividendos previstos num mês (m0 = 0–11), para a Agenda (somente leitura).
   window.lpDividendosDoMes = function(ano, m0) {
@@ -16242,9 +16269,9 @@ function openAtivosModal(tipo) {
     return out;
   };
 
-  // Cada ativo com data vira UMA linha de Renda no Orçamento (cat.auto === 'dividendos', cat.itemId = id do ativo), com o
-  // Planejado (qtd × div./papel) no mês da data (Único) ou em todos os meses a partir dela (Mensal, até 5 anos à frente do
-  // mês atual). Nome/valor vêm daqui; o Real continua sendo lançado em Transações. Sem data, ativo removido ou valor
+  // Os dividendos viram UMA linha de Renda no Orçamento (cat.auto === 'dividendos', cat.itemId = 'total'), com o Planejado =
+  // total do KPI (soma de qtd × div./papel dos FIIs) no mês da data (Único) ou em todos os meses a partir dela (Mensal, até 5 anos
+  // à frente do mês atual). Nome/valor vêm daqui; o Real continua sendo lançado em Transações. Sem data, ativo removido ou valor
   // alterado: a linha é atualizada/removida (se já tem lançamento real, vira linha comum). Só grava se algo mudou.
   window.lpSyncDividendosOrcamento = function() {
     try {
@@ -16253,18 +16280,20 @@ function openAtivosModal(tipo) {
       if (!Array.isArray(d.categorias_renda)) d.categorias_renda = [];
       const tx = d.transacoes || [];
       const temTx = id => tx.some(t => t.categoriaId === id);
+      _divRolar();
       const agora = new Date(), idxAgora = agora.getFullYear() * 12 + agora.getMonth();
-      const alvos = {};
+      const alvos = {}, soma = {};
+      // UMA linha só ("Dividendos"): em cada mês, o total do KPI "Dividendos atuais" (qtd × div./papel) dos FIIs com data de recebimento
       _getData().ativos.forEach(a => {
-        const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(a.dataRec || '');
+        const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(_divIni(a));
         if (!m) return;
-        const v = _divValor(a), plano = {}, ini = +m[1] * 12 + (+m[2] - 1);
-        if (v > 0) {
-          if (a.rec === 'unico') plano[m[1] + '-' + m[2]] = v;
-          else for (let i = ini; i <= Math.max(ini, idxAgora) + 60; i++) plano[Math.floor(i / 12) + '-' + _p2(i % 12 + 1)] = v;
-        }
-        alvos[String(a.id)] = { plano: plano, nome: 'Dividendos · ' + (String(a.nome || '').trim() || 'FII') };
+        alvos.total = alvos.total || { plano: {}, nome: 'Dividendos' };
+        const v = (parseFloat(a.qtd) || 0) * (parseFloat(a.divPorPapel) || 0), ini = +m[1] * 12 + (+m[2] - 1);
+        if (!(v > 0)) return;
+        if (a.rec === 'unico') soma[m[1] + '-' + m[2]] = (soma[m[1] + '-' + m[2]] || 0) + v;
+        else for (let i = ini; i <= Math.max(ini, idxAgora) + 60; i++) { const k = Math.floor(i / 12) + '-' + _p2(i % 12 + 1); soma[k] = (soma[k] || 0) + v; }
       });
+      if (alvos.total) Object.keys(soma).forEach(k => { alvos.total.plano[k] = Math.round(soma[k] * 100) / 100; });
       let mudou = false;
       const vistos = {};
       d.categorias_renda = d.categorias_renda.filter(c => {
@@ -16272,6 +16301,8 @@ function openAtivosModal(tipo) {
         const alvo = c.itemId != null ? alvos[String(c.itemId)] : null;
         if (!alvo || vistos[c.itemId]) {
           mudou = true;
+          // linhas antigas por FII: os lançamentos reais passam para a linha única "Dividendos"
+          if (alvos.total && String(c.itemId) !== 'total') { tx.forEach(t => { if (t.categoriaId === c.id) t.categoriaId = 'div_total'; }); return false; }
           if (temTx(c.id)) { delete c.auto; delete c.itemId; c.planejado = {}; return true; }   // preserva lançamentos reais
           return false;
         }
@@ -16310,6 +16341,7 @@ function openAtivosModal(tipo) {
 
   // Ao abrir o app: garante que as linhas de Renda do Orçamento já reflitam as datas de recebimento
   setTimeout(function() { try { window.lpSyncDividendosOrcamento(); } catch (e) {} }, 1500);
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) { try { window.lpSyncDividendosOrcamento(); } catch (e) {} } });   // app aberto de um dia para o outro
 })();
 
 function closeAtivosModal(tipo) {
