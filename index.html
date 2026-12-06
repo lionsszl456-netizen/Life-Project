@@ -2,6 +2,31 @@
 <html lang="pt-BR">
 <head>
 <script>
+// ══ ABERTURA DIRETA (sem tela de apresentação) ═══════════════════════════════
+// Enquanto o app estiver dentro do tempo de bloqueio escolhido ("Bloquear após … fora do app": 1, 2, 5 ou 15 min), voltar a ele
+// não mostra de novo a apresentação (logo "Life Project"): o app abre direto onde você estava. O Android costuma encerrar o app em
+// segundo plano e recarregar a página; por isso a hora do "visto por último" fica no localStorage REAL (fora do cofre cifrado,
+// que ainda não está aberto nesta hora). Passou do tempo, bloqueou à mão ou é o primeiro acesso: a apresentação aparece normalmente.
+(function() {
+  var K = 'lp_seen_ts', R = null, off = false;
+  try { R = window.localStorage; } catch (e) {}
+  function get() { try { return +R.getItem(K) || 0; } catch (e) { return 0; } }
+  function mins() {
+    try { var m = JSON.parse(R.getItem('lpx_meta') || 'null'); if (m && m.pw) return [1, 2, 5, 15].indexOf(+m.auto) < 0 ? 2 : +m.auto; } catch (e) {}
+    return 2;
+  }
+  function set() { if (off) return; try { R.setItem(K, String(Date.now())); } catch (e) {} }
+  var fora = Date.now() - get();
+  if (get() && fora >= 0 && fora <= mins() * 60000) document.documentElement.classList.add('lp-skip-splash');
+  window.lpSeen = { set: set, clear: function() { off = true; try { R.removeItem(K); } catch (e) {} } };
+  function bate() { if (!document.hidden) set(); }
+  set();
+  window.addEventListener('pagehide', set);
+  document.addEventListener('visibilitychange', function() { if (document.hidden) set(); else bate(); });
+  setInterval(bate, 15000);
+})();
+</script>
+<script>
 // ══ LPX · PROTEÇÃO DOS DADOS ═════════════════════════════════════════════════
 // Cofre AES-256-GCM no lugar do localStorage em texto puro, senha (PBKDF2 600k), biometria (WebAuthn+PRF),
 // recuperação pela conta Google (arquivo na pasta privada do app no Drive) e backup do Drive criptografado.
@@ -87,7 +112,7 @@
   }
   function dirty() { clearTimeout(tm); tm = setTimeout(flush, 250); }
   function go(m, r) { window.name = 'LPX1:' + JSON.stringify({ m: m, k: b64(r) }); location.reload(); }
-  function lock() { locking = true; return graceDel().then(flush).then(function() { return graceDel(); }).then(function() { location.reload(); }); }
+  function lock() { locking = true; try { window.lpSeen && window.lpSeen.clear(); } catch (e) {} return graceDel().then(flush).then(function() { return graceDel(); }).then(function() { location.reload(); }); }
   async function wipe() {   // apaga os dados e a proteção DESTE aparelho (a cópia do Drive não é tocada)
     wiping = true; locking = true; clearTimeout(tm);
     try { await busy; } catch (e) {}
@@ -276,7 +301,7 @@
 
   window.LPX = { info: function() { return { ok: OK, pw: !!(meta && meta.pw), bio: !!(meta && meta.bio), rec: !!(meta && meta.rec) }; }, seal: seal, open: open, enable: enable, unlockPw: unlockPw, lock: lock, unlockBio: unlockBio, active: function() { return !!(meta && meta.pw && map); } };
 
-  // ── Cartão em Backups & Ações ──
+  // ── Cartão em Configurações ──
   document.addEventListener('DOMContentLoaded', function() {
     var host = document.querySelector('#tab-backups > div[style*="max-width"]'); if (!host) return;
     var card = document.createElement('div'); card.style.cssText = 'margin-bottom:1.2rem;padding:.9rem;border:1px solid var(--border2,#2c3a4a);border-radius:10px';
@@ -940,7 +965,8 @@ body{
 
 .icon-rail-menu{
   position: absolute;
-  top: calc(100% + 8px);
+  top: 46px;            /* logo abaixo do botão de menu (40px + 6px): ao abrir, os ícones das abas ficam POR CIMA de notificações, desfazer e refazer */
+  z-index: 5;
   right: 0;
   left: auto;
   background: var(--surface2);
@@ -2684,6 +2710,9 @@ body:has(#tab-tabela.active){
   display: none !important;
   animation: none !important;
 }
+/* Reabertura dentro do tempo de bloqueio: sem apresentação, o app já aparece pronto */
+html.lp-skip-splash #splash{ display: none !important; }
+html.lp-skip-splash #app-shell{ opacity: 1; transform: none; pointer-events: auto; transition: none; }
 
 @keyframes splashExit{
   0%   { opacity: 1;   transform: scale(1);    filter: brightness(1)   blur(0px); }
@@ -4750,6 +4779,9 @@ select.sel-tx option{ background-color: #000 !important; color: #fff !important;
 #lp-undo-dock .icon-rail-redo{ margin-top: 0; }
 #lp-undo-dock .icon-rail-undo:not(:disabled),
 #lp-undo-dock .icon-rail-redo:not(:disabled){ opacity: 1; }
+/* menu das abas aberto: ele cobre este grupo (sino, desfazer, refazer); sem o brilho, nada vaza pelas bordas do menu */
+.icon-rail.open #lp-undo-dock > button{ box-shadow: none; }
+.icon-rail.open .lpn-badge{ visibility: hidden; }   /* o número do sino ficaria saindo por fora do menu */
 .icon-rail-undo svg, .icon-rail-redo svg{ width: 18px; height: 18px; display: block; pointer-events: none; }
 /* o rail desce junto com a barra de avisos (var atualizada por script), para nunca ficar por baixo dela */
 .icon-rail{ z-index: 10300; top: calc(1rem + var(--lp-alert-h, 0px)); transition: top 0.25s ease; }   /* acima de todos os modais (o maior é 10050), para o desfazer/refazer nunca ficar escondido atrás deles */
@@ -4979,6 +5011,11 @@ window.dismissSplash = function() {};
 document.addEventListener('DOMContentLoaded', function() {
   var s = document.getElementById('splash');
   var a = document.getElementById('app-shell');
+  if (document.documentElement.classList.contains('lp-skip-splash')) {   // reabertura dentro do tempo de bloqueio: sem apresentação
+    if (s) s.classList.add('splash-hidden');
+    if (a) a.classList.add('app-revealed');
+    return;
+  }
   if (s) { s.classList.remove('splash-hidden', 'splash-exit'); s.removeAttribute('style'); }
   if (a) { a.classList.remove('app-revealed'); a.removeAttribute('style'); }
 });
@@ -5187,7 +5224,7 @@ lpAplicarLogo();
     <button class="icon-rail-btn" id="rail-agenda" data-tab="tab-agenda" data-label="Agenda Mensal" onclick="showTab('tab-agenda');closeIconRail()" title="Agenda Mensal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>
     <div class="icon-rail-divider"></div>
     <button class="icon-rail-btn" id="rail-config" data-tab="tab-config" data-label="Marcadores" onclick="showTab('tab-config');closeIconRail()" title="Marcadores"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
-    <button class="icon-rail-btn" id="rail-history" data-tab="tab-backups" data-label="Backups" onclick="showTab('tab-backups');closeIconRail()" title="Backups & Ações"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="icon-rail-btn" id="rail-history" data-tab="tab-backups" data-label="Configurações" onclick="showTab('tab-backups');closeIconRail()" title="Configurações"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="icon-rail-btn" id="rail-ajuda" data-tab="tab-ajuda" data-label="Ajuda" onclick="showTab('tab-ajuda');closeIconRail()" title="Ajuda"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
   </div>
 </nav>
@@ -5715,7 +5752,7 @@ lpAplicarLogo();
 <div class="tab-panel" id="tab-config">
   
   <div class="tab-section-bar">
-    <span class="tab-section-title">📍 <span>Configurações</span></span>
+    <span class="tab-section-title">📍 <span>Marcadores</span></span>
   </div>
   
   <div class="sub-tabs">
@@ -6637,7 +6674,7 @@ lpAplicarLogo();
             </tr>
             <tr>
               <td><strong>Perdi meus dados ao limpar o navegador. Como recuperar?</strong></td>
-              <td>Só é possível recuperar se você tiver exportado um arquivo <strong>.json</strong> antes (aba Backups → "Exportar .json"). Sem esse arquivo, infelizmente não há como recuperar — o app não mantém backups automáticos. Exporte um .json periodicamente e guarde em local seguro.</td>
+              <td>Só é possível recuperar se você tiver exportado um arquivo <strong>.json</strong> antes (aba Configurações → "Exportar .json"). Sem esse arquivo, infelizmente não há como recuperar — o app não mantém backups automáticos. Exporte um .json periodicamente e guarde em local seguro.</td>
             </tr>
             <tr>
               <td><strong>Como levo meus dados para outro computador?</strong></td>
@@ -6677,7 +6714,7 @@ lpAplicarLogo();
             </tr>
             <tr>
               <td><strong>Atingi Estabilidade mas o app não mostra verde. Por quê?</strong></td>
-              <td>O nível Estabilidade requer que a <em>renda passiva bruta</em> ≥ custo de vida. Se o custo de vida configurado em Config estiver alto demais, o critério pode não ser atingido. Revise o valor em Config → Parâmetros Gerais.</td>
+              <td>O nível Estabilidade requer que a <em>renda passiva bruta</em> ≥ custo de vida. Se o custo de vida configurado em Marcadores estiver alto demais, o critério pode não ser atingido. Revise o valor em Config → Parâmetros Gerais.</td>
             </tr>
           </tbody>
         </table>
@@ -6750,7 +6787,7 @@ lpAplicarLogo();
 
 <div class="tab-panel" id="tab-backups">
   <div class="tab-section-bar">
-    <span class="tab-section-title">🗂 Backups <span>& Ações</span></span>
+    <span class="tab-section-title">⚙️ <span>Configurações</span></span>
   </div>
   <div style="max-width:560px;margin:0 auto;padding:1rem 0 2rem;">
 
@@ -13580,13 +13617,13 @@ function _obMaybeShow(hadSaved) {
       var lastExport = localStorage.getItem('lp_last_json_export');
       if (!lastExport) {
         showAlert('sem-backup', 'info', '💾',
-          'Você ainda não fez um backup em arquivo .json. Acesse <strong>Backups e Ações</strong> e exporte seus dados para não perdê-los.',
+          'Você ainda não fez um backup em arquivo .json. Acesse <strong>Configurações</strong> e exporte seus dados para não perdê-los.',
           12000);
       } else {
         var diasDesdeBackup = (Date.now() - parseInt(lastExport)) / (1000 * 60 * 60 * 24);
         if (diasDesdeBackup > 30) {
           showAlert('backup-antigo', 'warn', '💾',
-            'Seu último backup tem <strong>' + Math.floor(diasDesdeBackup) + ' dias</strong>. Considere exportar novamente em Backups e Ações.',
+            'Seu último backup tem <strong>' + Math.floor(diasDesdeBackup) + ' dias</strong>. Considere exportar novamente em Configurações.',
             10000);
         }
       }
@@ -20947,11 +20984,11 @@ setInterval(function() {
     'fo':         { l: 'Fundo Oportunidade', f: function() { nav('tab-ativos', function() { openFundoOportunidade(); }); } },
     'reserva':    { l: 'Reserva de Emergência', f: atv('reserva') },
     'metas':      { l: 'Gerenciamento de metas', f: atv('metas') },
-    'cfg-geral':  { l: 'Config → Parâmetros Gerais', f: cfg('sub-geral') },
-    'cfg-eventos':{ l: 'Config → Eventos de Vida', f: cfg('sub-eventos') },
-    'cfg-obj':    { l: 'Config → Metas & Objetivos', f: cfg('sub-objetivos') },
-    'cfg-ipca':   { l: 'Config → Cenário IPCA', f: cfg('sub-ipca') },
-    'cfg-crises': { l: 'Config → Crises', f: cfg('sub-crises') },
+    'cfg-geral':  { l: 'Marcadores → Parâmetros Gerais', f: cfg('sub-geral') },
+    'cfg-eventos':{ l: 'Marcadores → Eventos de Vida', f: cfg('sub-eventos') },
+    'cfg-obj':    { l: 'Marcadores → Metas & Objetivos', f: cfg('sub-objetivos') },
+    'cfg-ipca':   { l: 'Marcadores → Cenário IPCA', f: cfg('sub-ipca') },
+    'cfg-crises': { l: 'Marcadores → Crises', f: cfg('sub-crises') },
     'tabela':     { l: 'Tabelas', f: function() { nav('tab-tabela'); } },
     'dash':       { l: 'Dashboards', f: function() { nav('tab-dash'); } },
     'progresso':  { l: 'Progresso (Dados Atuais)', f: function() { nav('tab-progresso'); } },
@@ -20959,7 +20996,8 @@ setInterval(function() {
     'agenda':     { l: 'Agenda Mensal', f: function() { nav('tab-agenda'); } },
     'agenda-notif': { l: 'Notificações da Agenda', f: function() { nav('tab-agenda', function() { if (typeof agendaNotifAbrir === 'function') agendaNotifAbrir(); }); } },
     'fechar':     { l: 'Fechar mês', f: function() { nav('tab-agenda', function() { fechamentoAbrir(); }); } },
-    'backups':    { l: 'Backups & Ações', f: function() { nav('tab-backups'); } }
+    'sino':       { l: 'Sino de notificações', f: function() { closeMap(); try { if (typeof lpNotifToggle === 'function') lpNotifToggle(); } catch (e) {} } },
+    'backups':    { l: 'Configurações', f: function() { nav('tab-backups'); } }
   };
 
   // ── Blocos de conteúdo ──────────────────────────────────────────────────────
@@ -20973,8 +21011,8 @@ setInterval(function() {
 
   var GROUPS = [
     { id: 'g-come', ic: '🚀', t: 'Comece aqui', d: 'Primeiros passos, navegação, conceitos e rotina mensal' },
-    { id: 'g-abas', ic: '🗂', t: 'Guia de cada área do app', d: 'Orçamento, Compras, Ativos, Configurações, Tabelas, Dashboards, Agenda e mais' },
-    { id: 'g-dados', ic: '🔐', t: 'Dados, backup e segurança', d: 'Onde ficam seus dados, .json, Google Drive, desfazer e reset' },
+    { id: 'g-abas', ic: '🗂', t: 'Guia de cada área do app', d: 'Orçamento, Compras, Ativos, Marcadores, Tabelas, Dashboards, Agenda, Sino de notificações e mais' },
+    { id: 'g-dados', ic: '🔐', t: 'Dados, backup e segurança', d: 'Onde ficam seus dados, senha e bloqueio, .json, Google Drive, desfazer e reset' },
     { id: 'g-calc', ic: '∑', t: 'Cálculos e metodologia', d: 'Como o app calcula, o que ele considera e o que não considera' },
     { id: 'g-rapido', ic: '⚡', t: 'Ajuda rápida', d: 'Problemas comuns, glossário e perguntas frequentes' }
   ];
@@ -20987,13 +21025,13 @@ setInterval(function() {
         P('O Life Project projeta o seu patrimônio <b>mês a mês</b> (aportes + juros compostos + inflação + eventos de vida) e, em paralelo, controla o seu dinheiro <b>real</b> no Orçamento. Tudo é salvo automaticamente no seu aparelho.'),
         H('Ordem recomendada'),
         OL([
-          '<b>Assistente inicial</b> — informe patrimônio atual, renda e custo de vida. Dá para refazer em Backups → “Refazer configuração inicial”.',
-          '<b>Config → Parâmetros Gerais</b> — patrimônio inicial, custo de vida, anos de projeção e, por ano, <b>salário</b> e <b>aporte</b> mensais. Use “✓ Aplicar ao ano” para repetir um valor nos 12 meses.',
-          '<b>Config → Eventos de Vida, Cenário IPCA e Crises</b> (opcional) — grandes entradas/saídas, cenário de inflação e anos ruins de mercado.',
+          '<b>Assistente inicial</b> — informe patrimônio atual, renda e custo de vida. Dá para refazer em Configurações → “Refazer configuração inicial”.',
+          '<b>Marcadores → Parâmetros Gerais</b> — patrimônio inicial, custo de vida, anos de projeção e, por ano, <b>salário</b> e <b>aporte</b> mensais. Use “✓ Aplicar ao ano” para repetir um valor nos 12 meses.',
+          '<b>Marcadores → Eventos de Vida, Cenário IPCA e Crises</b> (opcional) — grandes entradas/saídas, cenário de inflação e anos ruins de mercado.',
           '<b>Ativos → Acompanhamento de Investimentos</b> — lance entradas, lucros, perdas e saídas. O app calcula sozinho a alocação real; você só informa a rentabilidade média em “Alocação de Ativos”.',
           '<b>Orçamento</b> — crie categorias de Renda, Despesa e Caixinha com o valor planejado e lance as transações reais do mês.',
           '<b>Tabelas</b> — acompanhe a projeção e marque ✓ os meses que já aconteceram.',
-          '<b>Backups</b> — exporte um arquivo .json e/ou conecte o Google Drive.'
+          '<b>Configurações</b> — exporte um arquivo .json, conecte o Google Drive e ative a senha (e a biometria) para proteger os dados.'
         ]),
         TIP('Não precisa preencher tudo de uma vez. Comece pelo Assistente + Parâmetros Gerais: a projeção já funciona. O resto entra conforme o uso.')
       ],
@@ -21004,7 +21042,9 @@ setInterval(function() {
       b: [
         H('Onde fica cada coisa'),
         TBL(['Elemento', 'O que faz'], [
-          ['☰ Menu / barra de ícones', 'Abre as áreas: Orçamento, Lista de Compras, Classes de Ativos, Tabelas, Agenda Mensal, Configurações, Backups e Ajuda.'],
+          ['☰ Menu / barra de ícones', 'Abre as áreas: Orçamento, Lista de Compras, Classes de Ativos, Tabelas, Agenda Mensal, Marcadores, Configurações e Ajuda. Ao abrir, os ícones das abas ficam <b>por cima</b> do sino, do desfazer e do refazer; ao escolher uma aba, eles voltam.'],
+          ['🔔 Sino (lateral)', 'Abre a subpágina de notificações, com as abas Novas, Pendentes e Concluídas. O número no sino é a quantidade de avisos novos.'],
+          ['↩ ↪ Desfazer / Refazer', 'Ficam na lateral, abaixo do sino. Somem enquanto o sino está aberto.'],
           ['Selo da taxa (cabeçalho)', 'Mostra a rentabilidade % a.a. usada na projeção (a “rentabilidade média da carteira”).'],
           ['⚡ Medidor', 'Medidor de Liberdade Financeira.'],
           ['📌 Progresso', 'Dados Atuais — o que já foi confirmado (✓) na Tabela de Projeção.'],
@@ -21014,7 +21054,7 @@ setInterval(function() {
         ]),
         H('Sub-áreas'),
         UL([
-          '<b>Configurações</b> tem 5 sub-abas: Parâmetros Gerais, Eventos de Vida, Metas &amp; Objetivos de Vida, Cenário IPCA e Crises.',
+          '<b>Marcadores</b> tem 5 sub-abas: Parâmetros Gerais, Eventos de Vida, Metas &amp; Objetivos de Vida, Cenário IPCA e Crises.',
           '<b>Orçamento</b> tem duas visões: 📊 Resumo e 📋 Transações.',
           '<b>Classes de Ativos</b> abre páginas internas (Alocação, Fundos Imobiliários, Reserva, Metas…) com botão “Voltar”.'
         ])
@@ -21027,7 +21067,7 @@ setInterval(function() {
         P('Entender estes termos resolve 90% das dúvidas sobre os números do app.'),
         TBL(['Conceito', 'Significado', 'Onde aparece'], [
           ['Nominal × Real', '<b>Nominal</b> = valor em reais futuros. <b>Real</b> = descontado do IPCA (poder de compra de hoje).', 'Tabelas, Dashboards, Cenário IPCA'],
-          ['Aporte Planejado (P.)', 'Quanto você pretende investir no mês (base do ano ou ajuste manual).', 'Tabelas, Config'],
+          ['Aporte Planejado (P.)', 'Quanto você pretende investir no mês (base do ano ou ajuste manual).', 'Tabelas, Marcadores'],
           ['Aporte Realizado (R.)', 'Quanto de fato foi investido. Recebe sozinho as sobras do Orçamento do mês anterior e as entradas do Acompanhamento de Investimentos. <b>Enquanto R. for diferente de 0, ele substitui o Planejado no cálculo daquele mês.</b>', 'Tabelas'],
           ['Mês confirmado ✓', 'Caixa marcada na Tabela de Projeção. Vira “dado real”: alimenta Progresso, Medidor, Metas e as linhas sólidas dos gráficos.', 'Tabelas, Progresso, Dashboards'],
           ['Planejado × Real (Orçamento)', 'Planejado é a meta da categoria; Real é a soma das transações lançadas no mês.', 'Orçamento'],
@@ -21036,7 +21076,7 @@ setInterval(function() {
           ['Renda Bruta', 'Patrimônio × taxa mensal. Valor teórico, mais otimista que a SWR.', 'Tabelas, Dashboards'],
           ['Rentabilidade média', 'Taxa % a.a. única usada em todos os anos, exceto crises e anos com rentabilidade própria.', 'Alocação de Ativos, selo do cabeçalho'],
           ['Alocação real', 'Distribuição por classe calculada automaticamente pelo histórico do Acompanhamento de Investimentos.', 'Alocação de Ativos'],
-          ['Evento de Vida', 'Entrada, saída ou mudança de aporte em um mês específico da projeção.', 'Config']
+          ['Evento de Vida', 'Entrada, saída ou mudança de aporte em um mês específico da projeção.', 'Marcadores']
         ]),
         P('<b>Regra de prioridade da taxa:</b> crise do ano &gt; rentabilidade própria do ano &gt; rentabilidade média da carteira.')
       ],
@@ -21197,7 +21237,7 @@ setInterval(function() {
     { id: 'reserva', g: 'g-abas', ic: '🛡', t: 'Reserva de Emergência', node: 'reserva',
       s: 'Quanto guardar para cobrir emergências',
       b: [
-        P('<b>Reserva = custo de vida × meses de cobertura.</b> Por padrão o custo de vida vem de Config → Parâmetros Gerais; você pode digitar outro valor e, depois, voltar ao da projeção pelo link “usar o da projeção”.'),
+        P('<b>Reserva = custo de vida × meses de cobertura.</b> Por padrão o custo de vida vem de Marcadores → Parâmetros Gerais; você pode digitar outro valor e, depois, voltar ao da projeção pelo link “usar o da projeção”.'),
         UL(['Ajuste os <b>meses de cobertura</b> com − / + ou digitando.', 'O valor é o seu ponto de equilíbrio: abaixo dele a reserva está incompleta.'])
       ],
       go: ['reserva', 'cfg-geral'], rel: ['cfg-param', 'ativos'] },
@@ -21215,7 +21255,7 @@ setInterval(function() {
       ],
       go: ['metas', 'dash'], rel: ['dashboards', 'tabelas', 'cfg-objetivos'] },
 
-    { id: 'cfg-param', g: 'g-abas', ic: '⚙', t: 'Config → Parâmetros Gerais', node: 'cfg-param',
+    { id: 'cfg-param', g: 'g-abas', ic: '⚙', t: 'Marcadores → Parâmetros Gerais', node: 'cfg-param',
       s: 'Patrimônio inicial, custo de vida, salários e aportes por ano',
       b: [
         UL([
@@ -21229,7 +21269,7 @@ setInterval(function() {
       ],
       go: ['cfg-geral'], rel: ['cfg-eventos', 'tabelas', 'reserva'] },
 
-    { id: 'cfg-eventos', g: 'g-abas', ic: '⚡', t: 'Config → Eventos de Vida', node: 'cfg-eventos',
+    { id: 'cfg-eventos', g: 'g-abas', ic: '⚡', t: 'Marcadores → Eventos de Vida', node: 'cfg-eventos',
       s: 'Saídas, entradas e mudança de aporte em meses específicos',
       b: [
         TBL(['Tipo', 'Efeito'], [
@@ -21242,7 +21282,7 @@ setInterval(function() {
       ],
       go: ['cfg-eventos'], rel: ['tabelas', 'dashboards'] },
 
-    { id: 'cfg-ipca', g: 'g-abas', ic: '📈', t: 'Config → Cenário IPCA', node: 'cfg-ipca',
+    { id: 'cfg-ipca', g: 'g-abas', ic: '📈', t: 'Marcadores → Cenário IPCA', node: 'cfg-ipca',
       s: 'Inflação para calcular o valor real',
       b: [
         UL([
@@ -21254,7 +21294,7 @@ setInterval(function() {
       ],
       go: ['cfg-ipca'], rel: ['tabelas', 'dashboards', 'formulas'] },
 
-    { id: 'cfg-crises', g: 'g-abas', ic: '💥', t: 'Config → Crises', node: 'cfg-crises',
+    { id: 'cfg-crises', g: 'g-abas', ic: '💥', t: 'Marcadores → Crises', node: 'cfg-crises',
       s: 'Anos negativos e taxas abaixo do esperado',
       b: [
         P('Projeções realistas incluem anos ruins. Em “Anos de Crise Personalizados” você informa o <b>Ano da Crise (1–50)</b> e a taxa daquele ano.'),
@@ -21262,7 +21302,7 @@ setInterval(function() {
       ],
       go: ['cfg-crises'], rel: ['dashboards', 'alocacao'] },
 
-    { id: 'cfg-objetivos', g: 'g-abas', ic: '🎯', t: 'Config → Metas & Objetivos de Vida', node: 'cfg-obj',
+    { id: 'cfg-objetivos', g: 'g-abas', ic: '🎯', t: 'Marcadores → Metas & Objetivos de Vida', node: 'cfg-obj',
       s: 'Objetivos financeiros com valor-alvo e prioridade',
       b: [
         UL([
@@ -21274,13 +21314,43 @@ setInterval(function() {
       ],
       go: ['cfg-obj'], rel: ['metas', 'tabelas', 'conceitos'] },
 
+    { id: 'sino', g: 'g-abas', ic: '🔔', t: 'Sino de notificações', node: 'sino',
+      s: 'Novas, pendentes e concluídas: tudo o que pede a sua atenção, num só lugar',
+      b: [
+        P('O botão do <b>sino 🔔</b>, na lateral abaixo do menu, abre uma subpágina com todos os avisos do app. O número dourado (ou vermelho, se houver algo grave) é a quantidade de avisos <b>novos</b>. O botão ‹ ou a tecla Esc fecham a página.'),
+        H('De onde vêm os avisos'),
+        UL([
+          '<b>📅 Agenda Mensal</b> — eventos, compras previstas e vencidas, dividendos, marcos/objetivos/metas/eventos de vida dos próximos 31 dias e o aviso de notificações do celular desativadas.',
+          '<b>🛡️ Avisos de segurança</b> — dados sem senha, recuperação por Gmail, biometria, backup .json e Google Drive desconectado ou off-line.',
+          '<b>🔒 Fechamento de mês</b> — mês anterior ainda não fechado, com as pendências de lançamento.',
+          '<b>📊 Verificações da Tabela de Projeção</b> — Aporte Realizado em atraso, independência financeira fora do horizonte, aporte em R$ 0,00 etc.'
+        ]),
+        P('Cada cartão mostra a <b>Origem</b> e o botão “Ir ›”, que abre exatamente aquela tela.'),
+        H('As três abas e os gestos'),
+        TBL(['Aba', 'Deslizar para a direita →', '← Deslizar para a esquerda'], [
+          ['Novas', 'Concluir (vai para Concluídas)', 'Pendente (guarda para depois)'],
+          ['⏳ Pendentes', 'Concluir', 'Voltar às Novas'],
+          ['✓ Concluídas', '🗑 Apagar em definitivo', 'Reabrir (volta às Novas)']
+        ]),
+        P('Os botões ⏳ e ✓ do cartão fazem o mesmo que os gestos. Toda ação mostra “Desfazer” por alguns segundos.'),
+        H('Aba Concluídas: limpeza'),
+        UL([
+          '<b>Apagar após 7 dias</b> — a notificação concluída há mais de 7 dias é apagada de vez, sozinha e sem aviso.',
+          '<b>Deslizar para a direita</b> apaga a notificação em definitivo (fundo vermelho “🗑 Apagar”).',
+          '<b>Botão de lixeira</b> (no topo, só nesta aba): o 1º toque pede confirmação (“Apagar tudo?”) e o 2º apaga todas as concluídas de uma vez. A confirmação some sozinha em alguns segundos.'
+        ]),
+        TIP('Uma notificação apagada não volta às Novas enquanto a origem ainda a gerar. Avisos de condição (segurança e verificações) voltam no mês seguinte, se o problema continuar.'),
+        WARN('Depois que o “Desfazer” some, a exclusão não tem volta. O estado (novo, pendente, concluído) fica só neste aparelho: não vai para o backup .json nem para o Drive.')
+      ],
+      go: ['sino', 'agenda-notif', 'fechar'], rel: ['agenda', 'fechamento', 'seguranca', 'problemas'] },
+
     { id: 'tabelas', g: 'g-abas', ic: '≡', t: 'Tabelas (Projeção)', node: 'tab',
       s: 'A projeção mês a mês, resumo anual e confirmação de meses',
       b: [
         P('Duas visões: <b>Mês a mês</b> e <b>Resumo anual</b>. “▾ Mostrar opções” liga/desliga colunas; “📄 Exportar PDF” gera o relatório.'),
         TBL(['Coluna', 'Significado'], [
           ['✓', 'Confirma o mês (vira dado real).'],
-          ['Salário', 'Salário do mês (do Orçamento, se houver, ou da Config).'],
+          ['Salário', 'Salário do mês (do Orçamento, se houver, ou dos Marcadores).'],
           ['Aporte Planejado', 'Azul = base do ano; dourado = ajuste só daquele mês; esmaecido/riscado = Aporte R. preenchido.'],
           ['Aporte Realizado', 'Automático (sobras + entradas de investimento) ou manual. Se ≠ 0, substitui o Planejado.'],
           ['Sobras / Saldo', 'Resultado do Orçamento do mês e saldo acumulado.'],
@@ -21329,6 +21399,7 @@ setInterval(function() {
           'Repetição: <b>Não repete, Mensal, Trimestral, Semestral ou Anual</b> (conta a partir da data de início; dias 29–31 caem no último dia do mês curto).',
           'A Agenda também mostra automaticamente <b>dividendos</b> (FIIs) e <b>compras previstas</b> (Lista de Compras).',
           '“🔒 Fechar mês” abre o assistente; “🔔 Notificações” configura os avisos.',
+          'O <b>sino 🔔 da lateral</b> reúne os avisos da Agenda, de segurança, do fechamento e da Tabela em uma só lista (veja “Sino de notificações”).',
           'Há exportação de eventos em .ics para outros calendários.'
         ]),
         H('Notificações'),
@@ -21363,15 +21434,32 @@ setInterval(function() {
           'Fechar o app e reabrir no mesmo navegador/aparelho recupera tudo.',
           'Limpar os dados do navegador apaga tudo — por isso o backup .json e o Drive existem.',
           'O app pode ser instalado (PWA) e guarda seus arquivos em cache para abrir offline (só em https ou localhost).',
-          'As notificações têm configuração por aparelho e não vão para o backup.'
+          'As notificações têm configuração por aparelho e não vão para o backup; o estado do sino (novo, pendente, concluído) também fica só neste aparelho.',
+          'Voltando ao app dentro do tempo de bloqueio, a tela de apresentação não aparece (veja “Senha, bloqueio e abertura direta”).'
         ])
       ],
       go: ['backups'], rel: ['backup-json', 'drive', 'desfazer'] },
 
+    { id: 'seguranca', g: 'g-dados', ic: '🔐', t: 'Senha, bloqueio e abertura direta', node: 'lock',
+      s: 'Proteger os dados e voltar ao app sem repetir a senha nem a apresentação',
+      b: [
+        UL([
+          '<b>Senha</b> — em Configurações → Segurança dos dados. Os dados passam a ficar cifrados (AES-256) neste aparelho, inclusive a cópia do Drive.',
+          '<b>Biometria</b> (digital ou rosto) e <b>recuperação por Gmail</b> são opcionais; sem a recuperação, esquecer a senha pode significar perder os dados cifrados.',
+          '<b>Bloqueio automático</b> — “Bloquear após … fora do app”: 1, 2, 5 ou 15 minutos. Saindo do app e voltando <b>dentro desse tempo</b>, ele abre direto; passou do tempo, a senha é pedida.',
+          '<b>Bloquear agora</b> bloqueia na hora e apaga o registro de reabertura.'
+        ]),
+        H('Abertura direta (sem a tela de apresentação)'),
+        P('Voltando ao app dentro do tempo de bloqueio, a apresentação “Life Project” <b>não aparece</b>: o app abre onde você estava, inclusive quando o Android encerra o app em segundo plano e recarrega a página. A apresentação só reaparece no primeiro acesso, depois de passar do tempo escolhido ou depois de “Bloquear agora”. Sem senha ativada, vale o tempo padrão de 2 minutos.'),
+        TIP('Para a senha não ser pedida logo ao voltar, escolha um tempo maior (5 ou 15 minutos).'),
+        WARN('A senha não tem recuperação sem o Gmail vinculado. Guarde também um backup .json.')
+      ],
+      go: ['backups', 'sino'], rel: ['dados', 'backup-json', 'drive', 'problemas'] },
+
     { id: 'backup-json', g: 'g-dados', ic: '📁', t: 'Backup em arquivo (.json)', node: 'json',
       s: 'Exportar, importar e levar dados para outro aparelho',
       b: [
-        OL(['Aba <b>Backups</b> → “⬇ Exportar .json”: baixa todos os dados num arquivo (inclui Agenda e as preferências de notificação; a permissão de notificar continua sendo de cada aparelho).', 'No outro aparelho/navegador: “⬆ Importar .json” restaura.']),
+        OL(['Aba <b>Configurações</b> → “⬇ Exportar .json”: baixa todos os dados num arquivo (inclui Agenda e as preferências de notificação; a permissão de notificar continua sendo de cada aparelho).', 'No outro aparelho/navegador: “⬆ Importar .json” restaura.']),
         TIP('Guarde uma cópia fora do aparelho (Drive, e-mail, pendrive). É a única forma de recuperar dados se o navegador for limpo e você não usa a sincronização.'),
         WARN('Importar substitui os dados atuais pelos do arquivo.')
       ],
@@ -21396,7 +21484,7 @@ setInterval(function() {
       s: 'Voltar atrás com segurança e recomeçar do zero',
       b: [
         UL([
-          '<b>Desfazer/Refazer</b>: até 30 níveis. É local ao navegador atual e não vai para o .json.',
+          '<b>Desfazer/Refazer</b>: até 30 níveis. É local ao navegador atual e não vai para o .json. Os botões ficam na lateral, abaixo do sino.',
           '<b>🧭 Refazer configuração inicial</b>: reabre o assistente de 3 passos (patrimônio, renda e custo de vida).',
           '<b>🗑 Resetar Configuração Inicial</b>: limpa parâmetros, aportes, salários, eventos, metas, crises, orçamento, dividendos, investimentos, fundo oportunidade e o histórico de desfazer.'
         ]),
@@ -21449,11 +21537,11 @@ setInterval(function() {
       b: [
         P('O mapa visual mostra tudo em desenho. Em texto, o fluxo principal é:'),
         OL([
-          '<b>Você informa</b>: Configurações, Orçamento (transações), Lista de Compras, Investimentos, FIIs e Agenda.',
+          '<b>Você informa</b>: Marcadores, Orçamento (transações), Lista de Compras, Investimentos, FIIs e Agenda.',
           '<b>O motor calcula</b> a projeção usando parâmetros, eventos, IPCA, crises, rentabilidade média e o Aporte Realizado.',
           '<b>Os resultados aparecem</b> em Tabelas, Dashboards, Progresso, Medidor, Metas e no cabeçalho.',
           '<b>Você confirma meses (✓)</b>: isso transforma projeção em dado real e realimenta Progresso, Medidor, Metas e gráficos.',
-          '<b>Serviços</b> — Agenda, Fechamento, notificações, backup e Drive — cuidam do ritmo e da segurança.'
+          '<b>Serviços</b> — Agenda, Fechamento, sino de notificações, senha e bloqueio, backup e Drive — cuidam do ritmo e da segurança.'
         ]),
         { btn: '🗺 Abrir o mapa visual', fn: 'map' }
       ], go: [], rel: ['inicio', 'conceitos'] }
@@ -21463,20 +21551,25 @@ setInterval(function() {
     ['Aporte Planejado (P.)', 'Valor que você pretende investir no mês.', 'conceitos'],
     ['Aporte Realizado (R.)', 'Valor realmente investido; se ≠ 0 substitui o planejado.', 'tabelas'],
     ['ARCA', 'Classes de ativos usadas no Acompanhamento e na Alocação.', 'alocacao'],
+    ['Bloqueio automático', 'Tempo fora do app (1, 2, 5 ou 15 min) em que ele reabre direto, sem senha nem apresentação.', 'seguranca'],
     ['Caixinha de Fundos', 'Reservas por objetivo dentro do Orçamento.', 'caixinha'],
     ['calcData', 'Resultado do motor: uma linha por mês da projeção.', 'mapa-dep'],
+    ['Configurações', 'Aba da engrenagem: backups, sincronização com o Drive, segurança dos dados e ações rápidas.', 'dados'],
     ['Deflator', 'Produto acumulado do IPCA; converte nominal em real.', 'cfg-ipca'],
     ['Drawdown', 'Queda percentual do patrimônio em relação ao pico anterior.', 'dashboards'],
     ['Evento de Vida', 'Entrada, saída ou mudança de aporte em um mês.', 'cfg-eventos'],
     ['Fechamento mensal', 'Assistente que confirma o mês e registra o repasse.', 'fechamento'],
     ['IF (Independência Financeira)', 'Renda passiva suficiente para cobrir o custo de vida.', 'progresso'],
     ['IPCA', 'Índice oficial de inflação usado nos cenários.', 'cfg-ipca'],
+    ['Marcadores', 'Aba do relógio: Parâmetros Gerais, Eventos de Vida, Metas & Objetivos, Cenário IPCA e Crises.', 'inicio'],
     ['Mês confirmado ✓', 'Mês marcado na Tabela; vira dado real.', 'conceitos'],
     ['Nominal × Real', 'Valor futuro em reais correntes × valor descontado da inflação.', 'conceitos'],
+    ['Notificações concluídas', 'Avisos do sino já resolvidos; apagados após 7 dias, por deslize ou pela lixeira.', 'sino'],
     ['Planejado × Real', 'Meta da categoria × soma dos lançamentos.', 'orcamento'],
     ['Reinvestimento total', 'Os rendimentos permanecem investidos (selo do cabeçalho).', 'alocacao'],
     ['Rentabilidade média', 'Taxa % a.a. usada na projeção (exceto crises/ano próprio).', 'alocacao'],
     ['Repasse', 'Saldo da Caixinha que entra no mês seguinte.', 'caixinha'],
+    ['Sino de notificações', 'Subpágina com os avisos do app em Novas, Pendentes e Concluídas.', 'sino'],
     ['Sobras', 'Resultado do Orçamento do mês; alimenta o Aporte R. do mês seguinte.', 'orcamento'],
     ['SWR 4%', 'Regra de retirada segura: patrimônio × 4% ÷ 12.', 'formulas'],
     ['Valor Real', 'Patrimônio nominal ÷ deflator acumulado.', 'tabelas']
@@ -21489,13 +21582,16 @@ setInterval(function() {
     ['A alocação de ativos está em 0%', 'Sem histórico no Acompanhamento de Investimentos todas as classes ficam em 0%.', 'Lance entradas/lucros no Acompanhamento de Investimentos.', 'alocacao'],
     ['Alterei a rentabilidade média e um ano não mudou', 'Anos de crise e anos com rentabilidade própria prevalecem sobre a média.', 'Remova a crise ou a rentabilidade própria daquele ano.', 'cfg-crises'],
     ['Progresso/Medidor mostram zero', 'Nenhum mês foi confirmado (✓) ou não há Aporte Realizado.', 'Marque a caixa dos meses já realizados na Tabela (ou use o Fechamento).', 'progresso'],
-    ['Não atingi “Estabilidade” no Medidor', 'Exige renda passiva bruta ≥ custo de vida e o custo configurado pode estar alto.', 'Revise o Custo de Vida em Config → Parâmetros Gerais.', 'progresso'],
+    ['Não atingi “Estabilidade” no Medidor', 'Exige renda passiva bruta ≥ custo de vida e o custo configurado pode estar alto.', 'Revise o Custo de Vida em Marcadores → Parâmetros Gerais.', 'progresso'],
     ['A meta mostra “não chega no horizonte”', 'O patrimônio projetado não alcança a meta dentro dos anos de projeção.', 'Aumente aportes/anos de projeção ou reduza a meta.', 'metas'],
     ['O Fechamento mensal não abre sozinho', 'O mês anterior já foi fechado, você tocou em “Depois” hoje ou o app está em segundo plano.', 'Abra “🔒 Fechar mês” na Agenda; ele reabre amanhã se ficar pendente.', 'fechamento'],
     ['Não recebo notificações', 'Permissão negada, notificações desligadas neste aparelho ou navegador sem suporte em segundo plano.', 'Agenda → 🔔 Notificações: ative, conceda a permissão e use o teste/diagnóstico.', 'agenda'],
-    ['Os aparelhos mostram dados diferentes', 'Edições ainda não sincronizadas ou sessão do Google desconectada.', 'Backups → “Sincronizar agora”; se persistir, “Forçar envio” ou “Forçar download”.', 'drive'],
+    ['Os aparelhos mostram dados diferentes', 'Edições ainda não sincronizadas ou sessão do Google desconectada.', 'Configurações → “Sincronizar agora”; se persistir, “Forçar envio” ou “Forçar download”.', 'drive'],
     ['Perdi tudo ao limpar o navegador', 'Os dados ficam no armazenamento local do navegador.', 'Restaure com “Importar .json” ou conecte o Drive; exporte backups regularmente.', 'backup-json'],
     ['Um item da Lista de Compras não aparece no Orçamento', 'Só itens com data prevista viram linha de Despesa.', 'Preencha a Data prevista do item.', 'compras'],
+    ['A apresentação “Life Project” aparece de novo', 'Primeiro acesso, tempo de bloqueio vencido ou “Bloquear agora”. Dentro do tempo escolhido ela não aparece.', 'Em Configurações → Segurança dos dados, aumente o “Bloquear após … fora do app” (5 ou 15 min).', 'seguranca'],
+    ['Uma notificação concluída sumiu', 'Concluídas são apagadas após 7 dias, ou foram apagadas por deslize ou pela lixeira.', 'Se foi agora, toque em “Desfazer” logo depois de apagar; depois disso não há como recuperar.', 'sino'],
+    ['Um aviso apagado voltou às Novas', 'Avisos de condição (segurança, verificações) voltam no mês seguinte se o problema continuar.', 'Resolva a causa na origem (botão “Ir ›”) e conclua de novo.', 'sino'],
     ['O desfazer apagou demais', 'O histórico tem 30 níveis e é local.', 'Use “Refazer” para reverter o desfazer.', 'desfazer']
   ];
 
@@ -21708,14 +21804,14 @@ setInterval(function() {
   }
 
   // ══ MAPA VISUAL (QUADRO BRANCO) ═══════════════════════════════════════════════
-  var NW = 210, NH = 60, CW = 1400, CH = 1210;
+  var NW = 210, NH = 60, CW = 1400, CH = 1330;
   var ZONES = [
-    { id: 'z-cfg',   t: '⚙ Configurações (aba “Marcadores”)', x: 20,  y: 20,  w: 1210, h: 110, c: '#b45309', bg: '#fffbeb' },
+    { id: 'z-cfg',   t: '📍 Marcadores (Parâmetros, Eventos, IPCA, Crises, Metas)', x: 20,  y: 20,  w: 1210, h: 110, c: '#b45309', bg: '#fffbeb' },
     { id: 'z-ativos',t: '🏦 Classes de Ativos',               x: 20,  y: 210, w: 490,  h: 390, c: '#1d4ed8', bg: '#eff6ff' },
     { id: 'z-calc',  t: '🧮 Cálculo',                         x: 660, y: 210, w: 300,  h: 350, c: '#6d28d9', bg: '#f5f3ff' },
     { id: 'z-out',   t: '📊 Resultados',                      x: 1140,y: 210, w: 240,  h: 440, c: '#15803d', bg: '#f0fdf4' },
     { id: 'z-orc',   t: '💰 Rotina financeira',               x: 20,  y: 660, w: 850,  h: 230, c: '#0f766e', bg: '#f0fdfa' },
-    { id: 'z-svc',   t: '🛠 Serviços, avisos e segurança',    x: 20,  y: 950, w: 1260, h: 240, c: '#475569', bg: '#f8fafc' }
+    { id: 'z-svc',   t: '🛠 Serviços, avisos e segurança',    x: 20,  y: 950, w: 1260, h: 360, c: '#475569', bg: '#f8fafc' }
   ];
   function N(id, z, x, y, ic, t, sub, d, open, help) { return { id: id, z: z, x: x, y: y, w: NW, h: NH, ic: ic, t: t, sub: sub, d: d, open: open, help: help }; }
   var NODES = [
@@ -21735,7 +21831,7 @@ setInterval(function() {
     N('fii', 'z-ativos', 40, 520, '🏢', 'FIIs & Dividendos', 'dividendos e simulador', 'Dividendos por papel, datas de recebimento e simulador de aportes em FIIs.', 'fii', 'fii'),
     N('acoes', 'z-ativos', 40, 430, '📈', 'Aproveitamento de Ações', 'histórico e rendimento', 'Histórico de ações e dividendos recebidos; sincroniza quantidade e dividendo por papel com os FIIs.', 'acoes', 'acoes'),
     N('fo', 'z-ativos', 40, 340, '🎯', 'Fundo Oportunidade', 'custo de oportunidade (isolado)', 'Calcula o lucro mínimo para valer a venda de um ativo. Módulo independente: não altera a projeção.', 'fo', 'fundoop'),
-    N('reserva', 'z-ativos', 40, 250, '🛡', 'Reserva de Emergência', 'custo de vida × meses', 'Custo de vida (da Config, ou digitado) multiplicado pelos meses de cobertura.', 'reserva', 'reserva'),
+    N('reserva', 'z-ativos', 40, 250, '🛡', 'Reserva de Emergência', 'custo de vida × meses', 'Custo de vida (dos Marcadores, ou digitado) multiplicado pelos meses de cobertura.', 'reserva', 'reserva'),
     N('metas', 'z-ativos', 280, 430, '🏁', 'Gerenciamento de metas', 'prazo e aporte ideal', 'Metas de patrimônio com prazo em meses até 100%, aporte ideal e progresso.', 'metas', 'metas'),
 
     { id: 'motor', z: 'z-calc', x: 690, y: 250, w: 240, h: 100, ic: '🧮', t: 'Motor de Projeção', sub: 'projetar() → calcData, mês a mês', d: 'Recebe parâmetros, eventos, IPCA, crises, rentabilidade média e o Aporte Realizado e calcula patrimônio, juros, valor real e renda de cada mês.', open: null, help: 'formulas', big: true },
@@ -21755,6 +21851,8 @@ setInterval(function() {
     N('ls', 'z-svc', 640, 990, '💾', 'Armazenamento local', 'localStorage do navegador', 'Tudo o que você digita é salvo aqui em tempo real. Recebe o que você digita em todas as áreas do app e é a origem do backup e da sincronização.', null, 'dados'),
     N('json', 'z-svc', 940, 990, '📁', 'Backup .json', 'exportar / importar', 'Arquivo com todos os dados para guardar fora do navegador ou levar a outro aparelho.', 'backups', 'backup-json'),
     N('drive', 'z-svc', 940, 1090, '☁', 'Google Drive', 'sincronização entre aparelhos', 'Sincroniza automaticamente numa área privada da sua conta; mescla edições item a item.', 'backups', 'drive'),
+    N('sino', 'z-svc', 40, 1210, '🔔', 'Sino de notificações', 'novas · pendentes · concluídas', 'Subpágina aberta pelo sino da lateral. Reúne os avisos da Agenda, de segurança, do fechamento e as verificações da Tabela de Projeção. Concluídas são apagadas após 7 dias, por deslize para a direita ou pela lixeira. O estado fica só neste aparelho.', 'sino', 'sino'),
+    N('lock', 'z-svc', 340, 1210, '🔐', 'Senha e bloqueio', 'cofre AES, biometria, abertura direta', 'Senha (AES-256), biometria e recuperação por Gmail. O bloqueio automático respeita o tempo escolhido (1, 2, 5 ou 15 min); voltando antes disso, o app abre direto, sem a tela de apresentação.', 'backups', 'seguranca'),
     N('undo', 'z-svc', 640, 1090, '↩', 'Desfazer / Refazer', '30 níveis (local)', 'Histórico local de alterações; não vai para o .json.', 'backups', 'desfazer')
   ];
   var ETYPES = {
@@ -21801,12 +21899,16 @@ setInterval(function() {
     ['fii', 'agenda', 'recebimentos previstos', 'aviso'],
     ['agenda', 'notif', 'avisos agendados', 'aviso'],
     ['agenda', 'fech', 'evento 🔒 todo dia 1', 'aviso'],
+    ['agenda', 'sino', 'eventos, compras e dividendos', 'aviso'],
+    ['fech', 'sino', 'mês anterior em aberto', 'aviso'],
+    ['lock', 'sino', 'avisos de segurança', 'aviso'],
     ['fech', 'orc', 'lê pendências e calcula o repasse', 'calc'],
     ['fech', 'chk', '“Marcar caixa do mês”', 'dado'],
     ['pwa', 'notif', 'mesmo service worker', 'persist'],
     ['ls', 'json', 'exportar / importar', 'persist', 1],
     ['ls', 'drive', 'sincronização', 'persist', 1],
-    ['ls', 'undo', 'histórico local', 'persist']
+    ['ls', 'undo', 'histórico local', 'persist'],
+    ['ls', 'lock', 'cofre cifrado e hora da última saída', 'persist']
   ];
 
   var NS = 'http://www.w3.org/2000/svg';
@@ -22852,8 +22954,8 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
     'if-limite':        { t: 'Independência financeira perto do limite',      ori: 'Tabela de Projeção › Parâmetros da projeção' },
     'aporte-zero':      { t: 'Aporte mensal em R$ 0,00',                      ori: 'Tabela de Projeção › Parâmetros da projeção' },
     'abaixo-benchmark': { t: 'Patrimônio projetado abaixo do benchmark',      ori: 'Tabela de Projeção › Taxas de rentabilidade' },
-    'sem-backup':       { t: 'Nenhum backup em arquivo (.json)',              ori: 'Backups e Ações › Backup .json', seg: 1 },
-    'backup-antigo':    { t: 'Backup em arquivo desatualizado',               ori: 'Backups e Ações › Backup .json', seg: 1 }
+    'sem-backup':       { t: 'Nenhum backup em arquivo (.json)',              ori: 'Configurações › Backup .json', seg: 1 },
+    'backup-antigo':    { t: 'Backup em arquivo desatualizado',               ori: 'Configurações › Backup .json', seg: 1 }
   };
   var ICON_TIPO = { danger: '⚠️', warn: '⚠️', info: 'ℹ️', ok: '✅' };
 
@@ -22862,15 +22964,15 @@ body.lpn-open #icon-rail-undo-btn, body.lpn-open #icon-rail-redo-btn{ display: n
     try { inf = window.LPX && typeof window.LPX.info === 'function' ? window.LPX.info() : null; } catch (e) {}
     if (inf && inf.ok) {
       if (!inf.pw) {
-        out.push({ id: 'seg:semsenha@' + ym, g: 'seg', ic: '🔓', t: 'Dados sem criptografia', tipo: 'danger', info: 'Seus dados estão salvos sem senha neste aparelho. Ative a proteção (AES-256) para cifrar tudo, inclusive a cópia do Drive.', ori: 'Backups e Ações › Segurança dos dados', go: { k: 'seg' }, ord: 1 });
+        out.push({ id: 'seg:semsenha@' + ym, g: 'seg', ic: '🔓', t: 'Dados sem criptografia', tipo: 'danger', info: 'Seus dados estão salvos sem senha neste aparelho. Ative a proteção (AES-256) para cifrar tudo, inclusive a cópia do Drive.', ori: 'Configurações › Segurança dos dados', go: { k: 'seg' }, ord: 1 });
       } else {
-        if (!inf.rec) out.push({ id: 'seg:semrec@' + ym, g: 'seg', ic: '📧', t: 'Recuperação por Gmail desativada', tipo: 'warn', info: 'Sem ela, esquecer a senha pode significar perder os dados cifrados deste aparelho.', ori: 'Backups e Ações › Segurança dos dados', go: { k: 'seg' }, ord: 2 });
-        if (!inf.bio) out.push({ id: 'seg:sembio@' + ym, g: 'seg', ic: '👆', t: 'Biometria desativada', tipo: 'info', info: 'Ative para desbloquear o app com a digital ou o rosto, sem digitar a senha.', ori: 'Backups e Ações › Segurança dos dados', go: { k: 'seg' }, ord: 3 });
+        if (!inf.rec) out.push({ id: 'seg:semrec@' + ym, g: 'seg', ic: '📧', t: 'Recuperação por Gmail desativada', tipo: 'warn', info: 'Sem ela, esquecer a senha pode significar perder os dados cifrados deste aparelho.', ori: 'Configurações › Segurança dos dados', go: { k: 'seg' }, ord: 2 });
+        if (!inf.bio) out.push({ id: 'seg:sembio@' + ym, g: 'seg', ic: '👆', t: 'Biometria desativada', tipo: 'info', info: 'Ative para desbloquear o app com a digital ou o rosto, sem digitar a senha.', ori: 'Configurações › Segurança dos dados', go: { k: 'seg' }, ord: 3 });
       }
     }
     var con = false; try { con = (typeof _gdLS_get === 'function' ? _gdLS_get('gd_connected') : localStorage.getItem('gd_connected')) === '1'; } catch (e) {}
-    if (!con) out.push({ id: 'seg:drive@' + ym, g: 'seg', ic: '☁️', t: 'Google Drive não conectado', tipo: 'info', info: 'Sem cópia na nuvem: perdendo ou formatando o aparelho, os dados se perdem. Conecte em Sincronização.', ori: 'Backups e Ações › Sincronização com o Google Drive', go: { k: 'seg' }, ord: 4 });
-    else if (typeof navigator !== 'undefined' && navigator.onLine === false) out.push({ id: 'seg:offline@' + hojeKey(), g: 'seg', ic: '📴', t: 'Sem internet', tipo: 'info', info: 'O app segue funcionando; as alterações ficam salvas aqui e sobem ao Drive quando a conexão voltar.', ori: 'Backups e Ações › Sincronização com o Google Drive', go: { k: 'seg' }, ord: 5 });
+    if (!con) out.push({ id: 'seg:drive@' + ym, g: 'seg', ic: '☁️', t: 'Google Drive não conectado', tipo: 'info', info: 'Sem cópia na nuvem: perdendo ou formatando o aparelho, os dados se perdem. Conecte em Sincronização.', ori: 'Configurações › Sincronização com o Google Drive', go: { k: 'seg' }, ord: 4 });
+    else if (typeof navigator !== 'undefined' && navigator.onLine === false) out.push({ id: 'seg:offline@' + hojeKey(), g: 'seg', ic: '📴', t: 'Sem internet', tipo: 'info', info: 'O app segue funcionando; as alterações ficam salvas aqui e sobem ao Drive quando a conexão voltar.', ori: 'Configurações › Sincronização com o Google Drive', go: { k: 'seg' }, ord: 5 });
   }
 
   function coletarVerif(out) {
