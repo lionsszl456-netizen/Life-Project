@@ -256,6 +256,11 @@
     document.addEventListener('visibilitychange', function() {
       if (document.hidden) { sai(); flush(); graceSave(); } else volta();
     });
+    // Batimento: com o app visível, renova o registro de reabertura (hora "visto por último") a cada 20 s.
+    // Se o Android/navegador encerrar o app antes de a gravação feita ao sair terminar (ou sem avisar), o registro já existe e a
+    // reabertura dentro do tempo escolhido entra direto. Escondido (fora do app) não renova: a hora fica a da saída.
+    function bate() { if (!document.hidden && !t0 && !locking) graceSave(); }
+    setTimeout(bate, 1500); setInterval(bate, 20000);
   }
   if (meta && meta.pw && /lpx-reset/.test(location.hash) && confirm('APAGAR a proteção e todos os dados deste aparelho/endereço?')) { LS.removeItem('lpx_vault'); LS.removeItem('lpx_meta'); meta = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   if (meta && meta.pw) {
