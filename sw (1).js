@@ -1,6 +1,6 @@
 /* Life Project — service worker
    Para publicar uma versão nova do app, troque o número em CACHE (ex.: v2). */
-const CACHE = 'life-project-v125';
+const CACHE = 'life-project-v158';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-notif.png'];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -19,10 +19,13 @@ self.addEventListener('activate', e => {
 // Rede primeiro (com limite de 3 s) e cache como reserva: online você sempre vê a versão mais nova,
 // offline ou com sinal ruim abre na hora a versão guardada.
 function redeComFallback(req) {
+  // reserva de navegação: a própria página guardada ("./") e, por fim, index.html
+  const doCache = () => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('./', { ignoreSearch: true }).then(x => x || caches.match('index.html')) : undefined));
+  // Sem rede (o navegador já sabe): nem espera os 3 s — abre direto do cache. Se faltar algo no cache, ainda tenta a rede.
+  if (self.navigator && self.navigator.onLine === false) return doCache().then(r => r || fetch(req).catch(() => Response.error()));
   return new Promise(resolve => {
     let respondeu = false;
     const responde = r => { if (!respondeu) { respondeu = true; resolve(r); } };
-    const doCache = () => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined));   // index.html só como reserva de navegação
     // Rede lenta (3 s): se houver cache, mostra o cache; se NÃO houver, continua esperando a rede (nunca devolve erro com rede disponível).
     const t = setTimeout(() => { doCache().then(r => { if (r) responde(r); }).catch(() => {}); }, 3000);
     fetch(req).then(res => {
@@ -119,10 +122,12 @@ self.addEventListener('message', e => {
   const d = e.data || {};
   if (d.type === 'lp-alertas') {
     e.waitUntil(enfileira(async () => {
-      const lista = Array.isArray(d.lista) ? d.lista : [], manter = new Set();
-      lista.forEach(a => { manter.add(a.uid); manter.add(occ(a)); });
+      const lista = Array.isArray(d.lista) ? d.lista : [];
       const env = (await kvGet('enviados')) || {};
-      Object.keys(env).forEach(k => { if (!manter.has(k)) delete env[k]; });
+      // O registro de avisos já mostrados só expira por idade. (Antes ele era podado pela lista recebida: uma lista vazia ou incompleta
+      // na abertura do app apagava o registro e os avisos ainda válidos do dia eram mostrados de novo a cada abertura.)
+      const lim = Date.now() - 4 * 86400000;
+      Object.keys(env).forEach(k => { if (!(env[k] > lim)) delete env[k]; });
       await kvSet('lista', lista); await kvSet('enviados', env);
       await verificar();
     }));
@@ -132,6 +137,9 @@ self.addEventListener('message', e => {
       const prox = l.filter(a => a.exp >= ag).map(a => a.t).sort((x, y) => x - y)[0] || null;
       if (e.ports && e.ports[0]) e.ports[0].postMessage({ v: CACHE, n: l.length, ultimo: u || null, proximo: prox });
     })());
+  } else if (d.type === 'lp-teste-srv') {
+    // Teste "com o app fechado": só marca que o próximo push é um teste; quem espera e dispara é o servidor.
+    e.waitUntil(kvSet('teste', Date.now()));
   } else if (d.type === 'lp-teste') {
     e.waitUntil(self.registration.showNotification('Life Project', Object.assign({
       body: 'Notificações da agenda funcionando ✅', tag: 'lp-teste'
@@ -158,6 +166,12 @@ self.addEventListener('notificationclick', e => {
 self.addEventListener('push', e => {
   e.waitUntil(enfileira(async () => {
     const n = await verificar();
+    const tst = await kvGet('teste');   // push de um teste pedido pelo botão: confirma com uma notificação própria
+    if (tst && Date.now() - tst < 240000) {
+      await kvSet('teste', 0);
+      if (!n) await self.registration.showNotification('Life Project', Object.assign({ body: 'Push do servidor recebido com o app fechado ✅', tag: 'lp-teste-srv' }, OPCOES));
+      return;
+    }
     if (n) return;
     const ult = await kvGet('ultimo');
     if (ult && Date.now() - ult < 120000) return;   // acabou de mostrar um aviso: não repete com um genérico
