@@ -20673,8 +20673,11 @@ setInterval(function() {
         if (!ok) { toastN('Não consegui falar com o servidor de push'); return; }
         pushSub(false).then(function(sub) {
           if (!sub) { toastN('Inscrição push não encontrada — desative e ative as notificações'); return; }
-          swMsg({ type: 'lp-teste-srv', url: srvUrl(c), endpoint: sub.endpoint, atraso: 20 }).then(function(okm) {
-            toastN(okm ? 'Em 20 s chega um aviso — feche o app agora' : 'Indisponível aqui: abra pelo link https do app (service worker)');
+          swMsg({ type: 'lp-teste-srv' }).then(function(okm) {
+            if (!okm) { toastN('Indisponível aqui: abra pelo link https do app (service worker)'); return; }
+            srvPost(c, '/test', { endpoint: sub.endpoint, atraso: 20 }).then(function(r) {
+              toastN(r.ok ? 'Teste agendado no servidor — feche o app agora; o aviso chega em até ~1 min' : 'Falha ao agendar: ' + (r.j.erro || r.status));
+            });
           });
         });
       });

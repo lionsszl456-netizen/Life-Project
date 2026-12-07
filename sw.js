@@ -1,6 +1,6 @@
 /* Life Project — service worker
    Para publicar uma versão nova do app, troque o número em CACHE (ex.: v2). */
-const CACHE = 'life-project-v156';
+const CACHE = 'life-project-v158';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-notif.png'];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -122,10 +122,12 @@ self.addEventListener('message', e => {
   const d = e.data || {};
   if (d.type === 'lp-alertas') {
     e.waitUntil(enfileira(async () => {
-      const lista = Array.isArray(d.lista) ? d.lista : [], manter = new Set();
-      lista.forEach(a => { manter.add(a.uid); manter.add(occ(a)); });
+      const lista = Array.isArray(d.lista) ? d.lista : [];
       const env = (await kvGet('enviados')) || {};
-      Object.keys(env).forEach(k => { if (!manter.has(k)) delete env[k]; });
+      // O registro de avisos já mostrados só expira por idade. (Antes ele era podado pela lista recebida: uma lista vazia ou incompleta
+      // na abertura do app apagava o registro e os avisos ainda válidos do dia eram mostrados de novo a cada abertura.)
+      const lim = Date.now() - 4 * 86400000;
+      Object.keys(env).forEach(k => { if (!(env[k] > lim)) delete env[k]; });
       await kvSet('lista', lista); await kvSet('enviados', env);
       await verificar();
     }));
@@ -136,12 +138,8 @@ self.addEventListener('message', e => {
       if (e.ports && e.ports[0]) e.ports[0].postMessage({ v: CACHE, n: l.length, ultimo: u || null, proximo: prox });
     })());
   } else if (d.type === 'lp-teste-srv') {
-    // Teste "com o app fechado": a espera e o disparo ficam aqui no service worker, que continua vivo depois que você sai do app.
-    e.waitUntil((async () => {
-      await kvSet('teste', Date.now());
-      await new Promise(r => setTimeout(r, Math.min(Math.max(+d.atraso || 20, 5), 60) * 1000));
-      try { await fetch(String(d.url).replace(/\/+$/, '') + '/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: d.endpoint }) }); } catch (_) {}
-    })());
+    // Teste "com o app fechado": só marca que o próximo push é um teste; quem espera e dispara é o servidor.
+    e.waitUntil(kvSet('teste', Date.now()));
   } else if (d.type === 'lp-teste') {
     e.waitUntil(self.registration.showNotification('Life Project', Object.assign({
       body: 'Notificações da agenda funcionando ✅', tag: 'lp-teste'
@@ -169,7 +167,7 @@ self.addEventListener('push', e => {
   e.waitUntil(enfileira(async () => {
     const n = await verificar();
     const tst = await kvGet('teste');   // push de um teste pedido pelo botão: confirma com uma notificação própria
-    if (tst && Date.now() - tst < 120000) {
+    if (tst && Date.now() - tst < 240000) {
       await kvSet('teste', 0);
       if (!n) await self.registration.showNotification('Life Project', Object.assign({ body: 'Push do servidor recebido com o app fechado ✅', tag: 'lp-teste-srv' }, OPCOES));
       return;
