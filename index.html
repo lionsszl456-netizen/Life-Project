@@ -20668,16 +20668,14 @@ setInterval(function() {
     if (nPerm() !== 'granted') { toastN('Ative as notificações primeiro'); return; }
     var c = nLoad();
     if (srvUrl(c)) {
-      swMsg({ type: 'lp-teste' });
+      // Teste de verdade do push: nada aparece agora; em 20 s o servidor manda o push (a espera roda no service worker, então dá para fechar o app).
       pushSync(true).then(function(ok) {
         if (!ok) { toastN('Não consegui falar com o servidor de push'); return; }
-        toastN('Em 10 s o servidor envia um push — saia do app agora');
         pushSub(false).then(function(sub) {
-          if (sub) setTimeout(function() {
-            srvPost(c, '/test', { endpoint: sub.endpoint }).then(function(r) {
-              toastN(r.ok ? 'Push entregue ao serviço do navegador (código ' + (r.j.status || r.status) + ')' : 'Falha no envio: ' + (r.j.status || r.status) + ' ' + (r.j.msg || r.j.erro || ''));
-            });
-          }, 10000);
+          if (!sub) { toastN('Inscrição push não encontrada — desative e ative as notificações'); return; }
+          swMsg({ type: 'lp-teste-srv', url: srvUrl(c), endpoint: sub.endpoint, atraso: 20 }).then(function(okm) {
+            toastN(okm ? 'Em 20 s chega um aviso — feche o app agora' : 'Indisponível aqui: abra pelo link https do app (service worker)');
+          });
         });
       });
       return;

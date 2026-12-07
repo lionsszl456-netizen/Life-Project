@@ -1,6 +1,6 @@
 /* Life Project — service worker
    Para publicar uma versão nova do app, troque o número em CACHE (ex.: v2). */
-const CACHE = 'life-project-v155';
+const CACHE = 'life-project-v156';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-notif.png'];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -135,6 +135,13 @@ self.addEventListener('message', e => {
       const prox = l.filter(a => a.exp >= ag).map(a => a.t).sort((x, y) => x - y)[0] || null;
       if (e.ports && e.ports[0]) e.ports[0].postMessage({ v: CACHE, n: l.length, ultimo: u || null, proximo: prox });
     })());
+  } else if (d.type === 'lp-teste-srv') {
+    // Teste "com o app fechado": a espera e o disparo ficam aqui no service worker, que continua vivo depois que você sai do app.
+    e.waitUntil((async () => {
+      await kvSet('teste', Date.now());
+      await new Promise(r => setTimeout(r, Math.min(Math.max(+d.atraso || 20, 5), 60) * 1000));
+      try { await fetch(String(d.url).replace(/\/+$/, '') + '/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: d.endpoint }) }); } catch (_) {}
+    })());
   } else if (d.type === 'lp-teste') {
     e.waitUntil(self.registration.showNotification('Life Project', Object.assign({
       body: 'Notificações da agenda funcionando ✅', tag: 'lp-teste'
@@ -161,6 +168,12 @@ self.addEventListener('notificationclick', e => {
 self.addEventListener('push', e => {
   e.waitUntil(enfileira(async () => {
     const n = await verificar();
+    const tst = await kvGet('teste');   // push de um teste pedido pelo botão: confirma com uma notificação própria
+    if (tst && Date.now() - tst < 120000) {
+      await kvSet('teste', 0);
+      if (!n) await self.registration.showNotification('Life Project', Object.assign({ body: 'Push do servidor recebido com o app fechado ✅', tag: 'lp-teste-srv' }, OPCOES));
+      return;
+    }
     if (n) return;
     const ult = await kvGet('ultimo');
     if (ult && Date.now() - ult < 120000) return;   // acabou de mostrar um aviso: não repete com um genérico
