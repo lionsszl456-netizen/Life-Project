@@ -20457,7 +20457,7 @@ setInterval(function() {
   function notifSync() {
     var on = nLoad().on && nPerm() === 'granted';
     pushSync(false);
-    return swMsg({ type: 'lp-alertas', lista: on ? alertas() : [] }).then(function(ok) { if (!ok && on) fallbackLocal(); return ok; });
+    return swMsg({ type: 'lp-alertas', lista: on ? alertas() : [], srv: on ? srvUrl(nLoad()) : '' }).then(function(ok) { if (!ok && on) fallbackLocal(); return ok; });
   }
   // Reserva: se o service worker não responde, a própria página mostra o aviso (só com o app aberto).
   function fallbackLocal() {
@@ -20510,7 +20510,7 @@ setInterval(function() {
     }).catch(function() { return null; });
   }
   function srvPost(c, rota, corpo) {
-    return fetch(srvUrl(c) + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+    return fetch(srvUrl(c) + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true })
       .then(function(r) { return r.json().catch(function() { return {}; }).then(function(j) { return { ok: r.ok, status: r.status, j: j }; }); })
       .catch(function() { return { ok: false, status: 0, j: {} }; });
   }
@@ -20697,7 +20697,8 @@ setInterval(function() {
   if (hm) setTimeout(function() { abrirDia(hm[1]); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }, 1200);
   setTimeout(notifSync, 1500);
   setInterval(function() { if (!document.hidden) notifSync(); }, 30000);
-  document.addEventListener('visibilitychange', function() { if (!document.hidden) notifSync(); });
+  document.addEventListener('visibilitychange', function() { notifSync(); });   // também ao sair do app: o service worker termina o envio ao servidor
+  window.addEventListener('pagehide', function() { notifSync(); });
 })();
 </script>
 

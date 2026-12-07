@@ -1,6 +1,6 @@
 /* Life Project — service worker
    Para publicar uma versão nova do app, troque o número em CACHE (ex.: v2). */
-const CACHE = 'life-project-v158';
+const CACHE = 'life-project-v159';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-notif.png'];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -98,13 +98,14 @@ function quando(dia) {
 // Som/vibração e permanência na tela; o banner (heads-up) em si depende da categoria de notificação do Android.
 const OPCOES = { icon: 'icon-notif.png', badge: 'icon-192.png', vibrate: [250, 120, 250, 120, 250], silent: false, renotify: false, requireInteraction: true };
 
-async function verificar() {
+async function verificar(tol) {
+  tol = typeof tol === 'number' ? tol : 0;   // folga de relógio: o push só chega depois que o servidor já considerou o aviso vencido
   let n = 0;
   const lista = (await kvGet('lista')) || [], env = (await kvGet('enviados')) || {}, agora = Date.now();
   let mudou = false;
   for (const a of lista) {
     const k = occ(a);
-    if (env[k] || env[a.uid] || a.t > agora || a.exp < agora) continue;
+    if (env[k] || env[a.uid] || a.t > agora + tol || a.exp < agora) continue;
     env[k] = agora;
     await kvSet('enviados', env);   // marca ANTES de mostrar: nunca repete
     try {
@@ -118,6 +119,23 @@ async function verificar() {
   return n;
 }
 
+function hashStr(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return String(h >>> 0); }
+// Envia a lista de avisos ao Worker a partir do service worker: continua mesmo se o app for fechado logo depois de criar o evento.
+// Só envia quando a lista muda (o plano gratuito do KV tem poucas gravações por dia).
+async function syncServidor() {
+  try {
+    const srv = await kvGet('srv');
+    if (!srv) return;
+    const sub = await self.registration.pushManager.getSubscription();
+    if (!sub) return;
+    const lista = ((await kvGet('lista')) || []).map(a => ({ uid: a.uid, t: a.t, exp: a.exp }));
+    const h = hashStr(sub.endpoint + '|' + srv + '|' + JSON.stringify(lista));
+    if ((await kvGet('synchash')) === h) return;
+    const r = await fetch(srv + '/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint, lista: lista }), keepalive: true });
+    if (r.ok) await kvSet('synchash', h);
+  } catch (e) {}
+}
+
 self.addEventListener('message', e => {
   const d = e.data || {};
   if (d.type === 'lp-alertas') {
@@ -129,7 +147,9 @@ self.addEventListener('message', e => {
       const lim = Date.now() - 4 * 86400000;
       Object.keys(env).forEach(k => { if (!(env[k] > lim)) delete env[k]; });
       await kvSet('lista', lista); await kvSet('enviados', env);
+      await kvSet('srv', typeof d.srv === 'string' ? d.srv : '');
       await verificar();
+      await syncServidor();
     }));
   } else if (d.type === 'lp-info') {
     e.waitUntil((async () => {
@@ -165,7 +185,7 @@ self.addEventListener('notificationclick', e => {
 // O Chrome exige uma notificação visível a cada push; se nada novo venceu e nenhuma está na tela, mostra um aviso genérico.
 self.addEventListener('push', e => {
   e.waitUntil(enfileira(async () => {
-    const n = await verificar();
+    const n = await verificar(120000);
     const tst = await kvGet('teste');   // push de um teste pedido pelo botão: confirma com uma notificação própria
     if (tst && Date.now() - tst < 240000) {
       await kvSet('teste', 0);
